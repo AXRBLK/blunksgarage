@@ -1,7 +1,7 @@
-import { API_URL } from './config.js?v=202612111714';
+import { API_URL } from './config.js?v=202612111723';
 // Bumped with each change to the editor or cutout code, so browsers fetch the new files instead of a cached copy.
-export const BUILD = '202612111714';
-import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js?v=202612111714';
+export const BUILD = '202612111723';
+import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js?v=202612111723';
 
 const $ = (s, el = document) => el.querySelector(s);
 const CACHE_KEY = 'blunksgarage-site-v2';

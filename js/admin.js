@@ -137,10 +137,12 @@ function engineTypes() {
   return out;
 }
 
+const SHARE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 15V3M7.5 7.5 12 3l4.5 4.5"/></svg>';
 function photoTiles(images, slug, reorder = true) {
-  return images.map((im, i) => `<div class="tile${im.id ? '' : ' is-borrowed'}" data-id="${esc(im.id || '')}">
+  const shareFrom = String(draft.config.share_from || '');
+  return images.map((im, i) => `<div class="tile${im.id ? '' : ' is-borrowed'}${slug === 'site' && im.id && im.id === shareFrom ? ' is-share' : ''}" data-id="${esc(im.id || '')}">
       <img loading="lazy" data-id="${esc(im.id || '')}" data-w="640" src="${esc(imgUrl(im, 640))}" alt="">
-      ${im.id ? `<div class="tile__btns">${reorder ? `<button type="button" data-act="img-left" title="Move earlier"${i ? '' : ' disabled'}>&larr;</button><button type="button" data-act="img-right" title="Move later"${i < images.length - 1 ? '' : ' disabled'}>&rarr;</button>` : ''}${reorder ? '<button type="button" data-act="img-cut" title="Cut this photo out for the ride across the header">&#9986;</button>' : ''}${twoStep('img-del', '&times;', 'Remove photo')}</div>`
+      ${im.id ? `<div class="tile__btns">${reorder ? `<button type="button" data-act="img-left" title="Move earlier"${i ? '' : ' disabled'}>&larr;</button><button type="button" data-act="img-right" title="Move later"${i < images.length - 1 ? '' : ' disabled'}>&rarr;</button>` : ''}${reorder ? '<button type="button" data-act="img-cut" title="Cut this photo out for the ride across the header">&#9986;</button>' : ''}${slug === 'site' ? `<button type="button" data-act="img-share" class="tile__share" title="Use as the link preview (the picture shown when the site's link is shared)">${SHARE_ICON}</button>` : ''}${twoStep('img-del', '&times;', 'Remove photo')}</div>`
     : '<span class="tile__note" title="Still on the old site. Run importFromCargo to copy it to Drive.">old site</span>'}
     </div>`).join('')
     + `<label class="tile tile--add"><input type="file" accept="image/*" multiple data-upload="${esc(slug)}" hidden><span>+ Add photos</span></label>`;
@@ -453,6 +455,7 @@ document.addEventListener('click', e => {
     [imgs[k], imgs[j]] = [imgs[j], imgs[k]];
     b.reordered = true;
   } else if (act === 'img-del') { removePhoto(imgs, k); return; }
+  else if (act === 'img-share') { useForShare(imgs[k]); return; }
   else if (act === 'img-cut') { const im = imgs[k]; cut(b, async () => { const d = await api('imageData', { id: im.id }); return new Blob([Uint8Array.from(atob(d.data), c => c.charCodeAt(0))], { type: d.mime }); }); return; }
   else if (act === 'cut-flip') b.cutout_flip = /^(yes|true|1)$/i.test(b.cutout_flip || '') ? '' : 'yes';
   else if (act === 'cut-del') { removeCutout(b); return; }
@@ -532,6 +535,25 @@ async function lookUp(b, k, f = 'press') {
     }
   } catch (err) { note = `Could not look the link up (${err.message}). The label and date can be typed in.`; }
   busy = ''; touch(); render(); status(note);
+}
+
+/** Link preview: crops the chosen About photo to the 1200 x 628 shape preview cards use (centred) and sends it to Drive. */
+async function useForShare(im) {
+  if (!im || !im.id || busy) return;
+  busy = 'Making the link preview…'; status();
+  try {
+    const d = await api('imageData', { id: im.id });
+    const url = `data:${d.mime};base64,${d.data}`, img = new Image();
+    await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; });
+    const W = 1200, H = 628, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const k = Math.max(W / img.naturalWidth, H / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+    const data = c.toDataURL('image/jpeg', 0.88).split(',')[1];
+    await api('setShare', { from: im.id, data });
+    draft.config.share_from = im.id; state.site.config.share_from = im.id;
+    busy = ''; render();
+    status('Link preview set. Apps that already showed the old one may keep it for a day or so.');
+  } catch (err) { busy = ''; status(`Couldn't set the link preview: ${err.message}`); }
 }
 
 /* ---------- Bring a Trailer import ---------- */

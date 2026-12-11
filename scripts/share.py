@@ -4,9 +4,9 @@
 Link previews are read by other sites without running the page's scripts, so they must be written into
 index.html itself. Run this after changing the share_ rows, then commit and push:  python3 scripts/share.py
 
-Config rows used (all optional): share_title, share_description, share_image, share_image_alt.
-share_image is a link to a picture (a Drive share link works) or a path in this repo such as assets/share.jpg.
-A picture given by link is copied into the repo as assets/share.jpg, cropped to 1200 x 628 (needs Pillow).
+Config rows used (all optional): share_title, share_description, share_image_alt.
+The picture itself is chosen in the editor (the share button on an About photo), which replaces _share.jpg in
+Drive; the page always points at that file, so changing the picture needs no run of this script.
 """
 import html, io, json, os, re, sys, urllib.request
 
@@ -15,8 +15,8 @@ SITE = 'https://axrblk.github.io/blunksgarage/'
 DEFAULTS = {
     'share_title': "Blunk's Garage",
     'share_description': "An archive of the BMW airheads built at Blunk's Garage in Woodacre, California.",
-    'share_image': 'assets/share.jpg',
-    'share_image_alt': "Hand-drawn old map showing Blunk's Garage on Kings Highway, by Camp Joy and Johnson Spring",
+    'share_image': 'https://lh3.googleusercontent.com/d/104wHBTbDy-QzA7jlHK2nH61cg60Y2XiH=w1200',
+    'share_image_alt': "Blunk's Garage",
 }
 
 
@@ -32,23 +32,6 @@ def fetch(url):
         return r.read()
 
 
-def drive_direct(url):
-    m = re.search(r'drive\.google\.com/(?:file/d/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{20,})', url)
-    return f'https://lh3.googleusercontent.com/d/{m.group(1)}=w1600' if m else url
-
-
-def save_picture(url):
-    from PIL import Image
-    im = Image.open(io.BytesIO(fetch(drive_direct(url)))).convert('RGB')
-    w, h = im.size
-    if w / h > 1.91:
-        tw = round(h * 1.91); x = (w - tw) // 2; im = im.crop((x, 0, x + tw, h))
-    else:
-        th = round(w / 1.91); y = (h - th) // 2; im = im.crop((0, y, w, y + th))
-    im.resize((1200, 628), Image.LANCZOS).save(os.path.join(ROOT, 'assets', 'share.jpg'), quality=88)
-    return 'assets/share.jpg'
-
-
 def main():
     url, cfg = api_url(), {}
     if url:
@@ -58,14 +41,7 @@ def main():
             print('Could not read the sheet:', e)
             return 1
     val = lambda k: str(cfg.get(k) or '').strip() or DEFAULTS[k]
-    img = val('share_image')
-    if re.match(r'https?://', img):
-        try:
-            img = save_picture(img)
-        except Exception as e:
-            print('Could not fetch share_image, keeping assets/share.jpg:', e)
-            img = 'assets/share.jpg'
-    img = img.lstrip('/')
+    img = DEFAULTS['share_image']  # the Drive file the editor replaces
     e = lambda s: html.escape(s, quote=True)
     block = f'''<!-- share:start -->
   <meta property="og:type" content="website">
@@ -73,7 +49,7 @@ def main():
   <meta property="og:title" content="{e(val('share_title'))}">
   <meta property="og:description" content="{e(val('share_description'))}">
   <meta property="og:url" content="{SITE}">
-  <meta property="og:image" content="{SITE}{e(img)}">
+  <meta property="og:image" content="{e(img)}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="628">
   <meta property="og:image:alt" content="{e(val('share_image_alt'))}">

@@ -171,6 +171,7 @@ function doPost(e) {
       else if (req.action === 'deleteImage') out = deleteImage_(req);
       else if (req.action === 'preview') out = preview_(req);
       else if (req.action === 'imageData') out = imageData_(req);
+      else if (req.action === 'setShare') out = setShare_(req);
       else if (req.action === 'importListing') out = importListing_(req);
       else if (req.action === 'importPhotos') out = importPhotos_(req);
       else throw new Error('Unknown action');
@@ -531,6 +532,31 @@ function sitePhoto_(id) {
     while (gp.hasNext()) if (gp.next().getId() === IMAGES_FOLDER_ID) return file;
   }
   throw new Error('That file is not one of the site photos.');
+}
+
+/* ---------- link preview: the picture shown when the site's link is shared ---------- */
+
+// _share.jpg in the site folder. index.html points every link preview at this one file, so choosing a new picture
+// in the editor only replaces its contents: no change to the site's files is needed.
+var SHARE_FILE_ID = '104wHBTbDy-QzA7jlHK2nH61cg60Y2XiH';
+
+/** Replaces _share.jpg with the picture sent (already cropped to 1200 x 628 in the editor) and notes which photo it came from. */
+function setShare_(req) {
+  var from = String(req.from || '');
+  if (from) sitePhoto_(from); // must be one of the site's photos
+  var bytes = Utilities.base64Decode(String(req.data || ''));
+  if (!bytes.length || bytes.length > 5 * 1024 * 1024) throw new Error('That picture did not come through.');
+  DriveApp.getFileById(SHARE_FILE_ID); // also keeps the Drive permission in the script's grant
+  var res = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files/' + SHARE_FILE_ID + '?uploadType=media', {
+    method: 'patch', contentType: 'image/jpeg', payload: bytes, muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
+  });
+  if (res.getResponseCode() >= 300) throw new Error('Drive would not take the new picture (' + res.getResponseCode() + ').');
+  var sheet = SpreadsheetApp.openById(SHEET_ID).getSheetByName('Config'), rows = sheet.getDataRange().getValues(), at = -1;
+  for (var r = 0; r < rows.length; r++) if (String(rows[r][0]).trim() === 'share_from') at = r;
+  if (at < 0) sheet.appendRow(['share_from', from]); else sheet.getRange(at + 1, 2).setValue(from);
+  clearCache();
+  return { ok: true, from: from };
 }
 
 /* ---------- run these from the editor ---------- */

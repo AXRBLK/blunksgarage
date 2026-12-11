@@ -655,3 +655,8 @@ body[data-view="grid"] #rowload { left: 50%; bottom: 50%; transform: translateX(
 .pill--icon svg { width: 1.7rem; height: 1.7rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .pill--icon svg .fill { fill: currentColor; stroke: none; }
 @media (max-width: 620px) { .pill--icon { width: 2.7rem; height: 2.7rem; } .pill--icon svg { width: 1.45rem; height: 1.45rem; } .pills__row { gap: 16px; } }
+/* editor: the About photo used as the link preview */
+.tile__share svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -2px; }
+.tile.is-share { outline: 3px solid var(--poster-side); outline-offset: 2px; }
+.tile.is-share::after { content: 'Link preview'; position: absolute; left: 6px; top: 6px; padding: 2px 7px; border-radius: 3px; background: var(--poster-side); color: #fff; font: 600 0.68rem/1.4 var(--sans); letter-spacing: 0.06em; text-transform: uppercase; pointer-events: none; }
+.tile.is-share .tile__share { background: var(--poster-side); color: #fff; }
