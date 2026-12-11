@@ -169,9 +169,9 @@ function bar() {
   if (!el) {
     el = document.createElement('div');
     el.id = 'adminbar';
-    el.innerHTML = `<strong>Editing</strong>
+    el.innerHTML = `<strong>Editing mode</strong><span class="adminbar__note">Changes go live when you press Save</span>
       <span class="adminbar__status" role="status"></span>
-      <button type="button" data-bar="discard" data-confirm>Discard changes</button><button type="button" data-bar="save" class="is-main">Save</button><button type="button" data-bar="exit">Exit</button>`;
+      <button type="button" data-bar="discard" data-confirm>Discard changes</button><button type="button" data-bar="save" class="is-main">Save and close</button><button type="button" data-bar="exit">Exit</button>`;
     document.body.append(el);
     el.addEventListener('click', onBar);
   }
@@ -421,6 +421,15 @@ async function lookUp(b, k) {
 
 /* ---------- saving and photos ---------- */
 
+function toast(msg) {
+  const el = document.createElement('div');
+  el.id = 'toast'; el.setAttribute('role', 'status'); el.textContent = msg;
+  $('#toast')?.remove();
+  document.body.append(el);
+  setTimeout(() => el.remove(), 4000);
+}
+
+
 async function save() {
   if (busy) return;
   busy = 'Saving…'; status();
@@ -430,7 +439,8 @@ async function save() {
   try {
     const { site } = await api('save', { config: draft.config, bikes, imageOrder });
     state.site = site; draft = clone(site); dirty = false; busy = '';
-    render();
+    close(); // saved: back to the site as visitors see it
+    toast('Saved. The site is updated.');
   } catch (err) { busy = ''; status(`Not saved: ${err.message}`); }
 }
 

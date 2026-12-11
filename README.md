@@ -18,7 +18,7 @@ Click the map in the About section three times (or add `#edit` to the address), 
 - Bikes can be added, moved up and down, hidden, or deleted. Deleting removes the row; the photo folder stays in Drive.
 - "Site settings" holds the title, welcome text, Instagram link, clock, logo view and engine type list.
 
-Text, order, tags, colors and settings reach the sheet when **Save** is pressed. Photo uploads and removals happen at once.
+Text, order, tags, colors and settings reach the sheet when **Save and close** is pressed, which also leaves the editor. A bright yellow banner stays at the top for as long as the editor is open. Photo uploads and removals happen at once.
 
 The passcode is not in this repo or in the sheet. It is the `ADMIN_PASSCODE` script property (Apps Script editor > Project Settings > Script properties). Change it there at any time. Eight wrong tries lock the editor for ten minutes.
 
