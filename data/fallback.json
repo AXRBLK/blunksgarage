@@ -10,11 +10,12 @@
   "instagram_label": "Instagram",
   "clock_label": "Time at the garage:",
   "timezone": "America/Los_Angeles",
-  "logo_view": "ridge",
+  "logo_view": "sign",
   "about_title": "A bit on Blunk's Garage",
   "about_text": "My motorcycle obsession started in the late 60s when my brother managed a motocross track in Pittsburg, KS. I was cheap labor and he had me flag on the corner that had the most crashes. (That’s why I wear hearing aids today). I have ridden the woods of Colorado on a WR Husky, and a KDX Kawasaki — I rode to [Prudhoe Bay](https://en.wikipedia.org/wiki/Prudhoe_Bay,_Alaska) Alaska and cross country (the long way) on a R1200 GS.\n\nTwo years or so ago, I retired after working 30 years for a German car company… that’s when I was able to dedicate a lot of time to my GS airhead hobby. I took over the garage, and with my last bonus (thanks to my wife) equipped it with some basic fabrication tools, welders and the like. For fun, I have called it Blunk’s Garage as my grandfather and his brothers had a Blunk’s Garage in 1929 in Oxford, KS.\n\nJ. Blunk, 2019",
   "footer_text": "",
-  "engine_types": "R100, R80, R65"
+  "engine_types": "R100, R80, R65",
+  "corner_plate": "on"
  },
  "bikes": [
   {

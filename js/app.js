@@ -1,5 +1,5 @@
 import { API_URL } from './config.js';
-import { LOGO_VIEWS, logoHtml, ride } from './logo.js';
+import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const CACHE_KEY = 'blunksgarage-site-v2';
@@ -167,6 +167,9 @@ export function render() {
 }
 
 function pills(cfg) {
+  const pl = $('#plate'), on = String(cfg.corner_plate || 'on').toLowerCase() !== 'off';
+  pl.hidden = !on;
+  if (on) pl.innerHTML = plate(cfg);
   const ig = $('#instagram');
   ig.hidden = !safeUrl(cfg.instagram_url);
   ig.href = safeUrl(cfg.instagram_url) || '#';

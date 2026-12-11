@@ -59,6 +59,8 @@ Edits show up within about five minutes (the API caches). To see them immediatel
 
 **Logo.** `logo_view` in Config picks one of ten. Six use a trace of the original bike drawing: `ridge`, `badge`, `redwoods`, `stacked`, `sign`, `mark`. Four are separate marks without it: `boxer`, `townsign`, `stripes`, `plate`. Clicking a bike logo sends the bike for a lap; in the framed views it leaves and returns inside the frame. All ten are side by side at `/logos.html`, and `?logo=boxer` on the home page previews one without changing the sheet.
 
+**Corner plate.** The number plate fixed in the lower left corner is on while `corner_plate` is `on`; `plate_number` sets its digits (1929 by default). Clicking it returns to the top.
+
 **Header photo.** The photo behind the logo is `assets/header.jpg`. A file named `header.jpg` (or .png) in `images/site/` in Drive replaces it.
 
 ## Layout
