@@ -338,7 +338,7 @@ select.ed { width: auto; min-width: 8em; }
 #toast { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 90; padding: 9px 18px; background: #111; color: #fff; border-radius: 999px; font: 500 14px var(--sans); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
 
 /* ---------- the row of bikes along the bottom of the header ---------- */
-#parade { position: absolute; inset: auto 0 0 0; height: var(--rowh); display: flex; align-items: flex-end; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; cursor: grab; -webkit-overflow-scrolling: touch; }
+#parade { position: absolute; inset: auto 0 0 0; height: var(--rowh); display: flex; align-items: flex-end; overflow: hidden; cursor: grab; touch-action: pan-y; user-select: none; }
 #parade::-webkit-scrollbar { display: none; }
 #parade:active { cursor: grabbing; }
 .parade__bike { flex: none; height: 100%; display: flex; align-items: flex-end; padding: 0; margin-left: 5vw; cursor: pointer; }
@@ -555,3 +555,5 @@ body[data-view="grid"] body:not(.is-scrolled) #pills { bottom: var(--pad); }
   body[data-view="grid"] #rowload { order: 4; position: static; margin-top: 1rem; }
   body[data-view="grid"] #top { padding-bottom: 2rem; }
 }
+
+.parade__track { display: flex; align-items: flex-end; height: 100%; flex: none; will-change: transform; }

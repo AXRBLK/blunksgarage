@@ -1,6 +1,6 @@
 import { API_URL } from './config.js';
 // Bumped with each change to the editor or cutout code, so browsers fetch the new files instead of a cached copy.
-export const BUILD = '20261210s';
+export const BUILD = '20261210t';
 import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -227,7 +227,7 @@ function parade() {
   }
   $('#grid').hidden = true; $('#grid').innerHTML = ''; gridKey = '';
   if (key === paradeKey) return;
-  const keep = parade.rolling ? box.scrollLeft : null; // a row already on screen keeps its place; a first row starts off the left edge
+  const keep = parade.rolling ? parade.x : null; // a row already on screen keeps its place; a first row starts off the left edge
   paradeKey = key;
   cancelAnimationFrame(flow);
   const set = copy => riders.map(b => `<button type="button" class="parade__bike${b.slug === state.open ? ' is-on' : ''}" data-open="${esc(b.slug)}" data-tip="${esc(b.name)}" data-line="${esc(modelLine(b))}" data-built="${esc(b.built || '')}" aria-label="${esc([b.name, modelLine(b)].filter(Boolean).join(', '))}"${copy ? ' tabindex="-1" aria-hidden="true"' : ` aria-expanded="${b.slug === state.open}"`}">
@@ -238,32 +238,40 @@ function parade() {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // The roll needs the row to repeat. Images size themselves by height, so one set's width is only known
   // once they have loaded: measure, then lay down enough copies to cover the header twice over.
+  // The row is a track slid along with a transform, which moves by fractions of a pixel and so glides;
+  // scrolling the box instead snaps to whole pixels and stutters at slow speeds.
   const lay = () => {
-    // width of one set, gap included. Not scrollWidth: a set narrower than the header would measure as the header.
+    // width of one set, gap included
     const btns = box.querySelectorAll('.parade__bike'), W = box.clientWidth;
     const one = btns[btns.length - 1].getBoundingClientRect().right - btns[0].getBoundingClientRect().left + parseFloat(getComputedStyle(btns[0]).marginLeft);
-    if (still || one < 40) { rowLoading(false); return; }
-    const copies = Math.max(2, Math.ceil((W * 2) / one) + 1);
-    // an empty stretch after the last copy is where the row starts, so the bikes ride in from the left edge
-    box.innerHTML = set(false) + Array.from({ length: copies - 1 }, () => set(true)).join('') + `<span class="parade__lead" style="flex:none;width:${W}px"></span>`;
-    const wrap = one * copies - W; // furthest the row may sit once it is looping
-    let pos = keep != null ? Math.min(keep, wrap) : one * copies, last = 0;
-    let run = keep != null ? Infinity : 0; // how far the row has come since it first rode in
-    box.scrollLeft = pos;
+    if (one < 40) { rowLoading(false); return; }
+    const copies = Math.max(2, Math.ceil((W + one) / one) + 1), full = one * copies;
+    box.innerHTML = `<div class="parade__track">${set(false)}${Array.from({ length: copies - 1 }, () => set(true)).join('')}</div>`;
+    const track = box.firstElementChild;
+    // x is the track's offset: it starts fully off the left edge, so the bikes ride in, and grows as they move right
+    let led = keep != null; // true once the row has filled the header and is looping
+    parade.x = keep != null ? keep : -full;
+    parade.target = null;
+    const fit = () => { // keep x inside the loop, so the repeat is seamless whichever way it is pushed
+      if (!led && parade.x >= W - full) led = true;
+      if (led) { while (parade.x > 0) parade.x -= one; while (parade.x < W - full) parade.x += one; }
+      else if (parade.x < -full) parade.x = -full;
+    };
+    parade.nudge = dx => { parade.x += dx; fit(); track.style.transform = `translate3d(${parade.x}px,0,0)`; };
     parade.rolling = true;
     rowLoading(false);
-    if (!parade.bound) { parade.bound = true; ['pointerdown', 'wheel', 'touchstart', 'keydown', 'pointermove'].forEach(ev => box.addEventListener(ev, () => { parade.held = performance.now() + 2000; }, { passive: true })); }
+    let last = 0;
     const step = t => {
       flow = requestAnimationFrame(step);
       const dt = Math.min(64, t - (last || t)); last = t;
-      if (t < (parade.held || 0)) { // in the visitor's hands: just keep the loop seamless
-        if (box.scrollLeft <= 0) box.scrollLeft += one; else if (box.scrollLeft > wrap && pos <= wrap) box.scrollLeft -= one;
-        pos = box.scrollLeft; return;
-      }
-      const move = dt * speed / 1000; // one steady pace throughout, from the first bike in
-      pos -= move; run += move;
-      if (pos <= 0) pos += one;
-      box.scrollLeft = pos;
+      if (parade.target != null) { // a chevron press: ease toward the spot
+        const d = parade.target - parade.x;
+        if (Math.abs(d) < 0.5) { parade.x = parade.target; parade.target = null; } else parade.x += d * Math.min(1, dt / 120);
+      } else if (!still && t >= (parade.held || 0)) parade.x += dt * speed / 1000; // one steady pace, to the right
+      const before = parade.x; fit();
+      if (parade.target != null) parade.target += parade.x - before;
+      track.style.transform = `translate3d(${parade.x}px,0,0)`;
+      if (noHover.matches && !state.editing) centerTip(box);
     };
     flow = requestAnimationFrame(step);
   };
@@ -297,12 +305,11 @@ document.addEventListener('pointerover', e => {
 });
 // Phones and tablets have no hover: the label shows over whichever bike is passing the middle of the screen.
 const noHover = matchMedia('(hover: none)');
-document.addEventListener('scroll', e => {
-  if (e.target.id !== 'parade' || !noHover.matches || state.editing) return;
+function centerTip(box) {
   const mid = innerWidth / 2;
-  const b = [...e.target.querySelectorAll('.parade__bike')].find(x => { const r = x.getBoundingClientRect(), c = r.left + r.width / 2; return Math.abs(c - mid) < r.width * 0.3; }) || null;
+  const b = [...box.querySelectorAll('.parade__bike')].find(x => { const r = x.getBoundingClientRect(), c = r.left + r.width / 2; return Math.abs(c - mid) < r.width * 0.3; }) || null;
   if (b !== tipFor) setTip(b);
-}, true);
+}
 
 /* ---------- the grid view: every bike in a grid in the upper right, growing on hover ---------- */
 let gridKey = '';
@@ -318,11 +325,45 @@ function bikeGrid(bikes) {
       <img src="${esc(cutSrc(b))}" alt="" draggable="false" style="${cutStyle(b)}"${/^(yes|true|1)$/i.test(b.cutout_flip || '') ? ' class="is-flipped"' : ''}></button>`).join('');
 }
 
-// drag the row with a mouse; a drag is not a click
+// moving the row by hand: drag (mouse or finger), sideways wheel or trackpad, arrow keys, chevrons.
+// Each pauses the roll, which picks up again two seconds after the last touch. A drag is not a click.
+const hold = () => { parade.held = performance.now() + 2000; };
 let drag = null;
-addEventListener('pointerdown', e => { const box = e.target.closest?.('#parade'); if (box && e.pointerType === 'mouse') drag = { box, x: e.clientX, left: box.scrollLeft, moved: false }; });
-addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 5) drag.moved = true; drag.box.scrollLeft = drag.left - dx; });
-addEventListener('pointerup', () => { if (drag && drag.moved) { const stop = ev => { ev.stopPropagation(); ev.preventDefault(); }; addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => removeEventListener('click', stop, { capture: true }), 50); } drag = null; });
+addEventListener('pointerdown', e => {
+  const box = e.target.closest?.('#parade');
+  if (!box || !parade.nudge || e.button > 0) return;
+  drag = { x: e.clientX, moved: false, id: e.pointerId }; parade.target = null; hold();
+});
+addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dx = e.clientX - drag.x;
+  if (!drag.moved && Math.abs(dx) < 6) return;
+  drag.moved = true; drag.x = e.clientX; parade.nudge(dx); hold();
+});
+const endDrag = () => {
+  if (drag && drag.moved) { const stop = ev => { ev.stopPropagation(); ev.preventDefault(); }; addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => removeEventListener('click', stop, { capture: true }), 60); }
+  drag = null;
+};
+addEventListener('pointerup', endDrag);
+addEventListener('pointercancel', endDrag);
+document.addEventListener('wheel', e => {
+  if (!e.target.closest?.('#parade') || !parade.nudge) return;
+  const dx = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0;
+  if (!dx) return; // up-and-down wheel stays with the page
+  e.preventDefault(); parade.target = null; parade.nudge(-dx); hold();
+}, { passive: false });
+document.addEventListener('keydown', e => {
+  if (!e.target.closest?.('#parade') || !parade.nudge || !/^Arrow(Left|Right)$/.test(e.key)) return;
+  e.preventDefault(); parade.target = null; parade.nudge(e.key === 'ArrowLeft' ? 120 : -120); hold();
+});
+document.addEventListener('click', e => {
+  const c = e.target.closest('.rowchev');
+  if (!c || parade.x == null) return;
+  hold();
+  parade.target = (parade.target ?? parade.x) - +c.dataset.row * $('#parade').clientWidth * 0.7;
+});
+// hovering the row also holds it, so a bike under the pointer stays put while its name is read
+document.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && e.target.closest?.('#parade')) hold(); });
 
 function pills(cfg) {
   // button_style in Config: poster (cream blocks), night (dark blocks, extruded letters) or enamel (blue sign)
