@@ -1,7 +1,7 @@
-import { API_URL } from './config.js?v=202612111609';
+import { API_URL } from './config.js?v=202612111614';
 // Bumped with each change to the editor or cutout code, so browsers fetch the new files instead of a cached copy.
-export const BUILD = '202612111609';
-import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js?v=202612111609';
+export const BUILD = '202612111614';
+import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js?v=202612111614';
 
 const $ = (s, el = document) => el.querySelector(s);
 const CACHE_KEY = 'blunksgarage-site-v2';
@@ -141,6 +141,8 @@ export function setLogo(view, animate = true) {
 function initLogo() {
   $('#logo').addEventListener('click', () => ride($('#logo')));
   new IntersectionObserver(([e]) => document.body.classList.toggle('is-scrolled', !e.isIntersecting)).observe($('#top'));
+  const down = () => document.body.classList.toggle('is-down', scrollY > innerHeight * 0.25); // phones held sideways: corner buttons come in once the page moves
+  addEventListener('scroll', down, { passive: true }); down();
 }
 
 /* ---------- render ---------- */

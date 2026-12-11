@@ -221,6 +221,7 @@ function bar() {
     el.id = 'adminbar';
     el.innerHTML = `<strong>Editing mode</strong><span class="adminbar__note">Changes go live when you press Save</span>
       <span class="adminbar__status" role="status"></span>
+      <button type="button" data-bar="settings" class="adminbar__icon" title="Site settings" aria-label="Go to site settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" transform="translate(12 12) scale(0.86) translate(-12 -12)"/><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" transform="matrix(-0.86 0 0 0.86 22.32 1.68)"/></svg></button>
       <button type="button" data-bar="discard" data-confirm>Discard changes</button><button type="button" data-bar="save" class="is-main">Save and close</button><button type="button" data-bar="exit">Exit</button>`;
     document.body.append(el);
     el.addEventListener('click', onBar);
@@ -469,6 +470,7 @@ document.addEventListener('click', e => {
 function onBar(e) {
   const btn = e.target.closest('[data-bar]');
   if (!btn) return;
+  if (btn.dataset.bar === 'settings') { const d = $('#footer details.settings'); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
   if (btn.dataset.bar === 'save') save();
   if (btn.dataset.bar === 'discard' && confirmed(btn)) { draft = clone(state.site); dirty = false; render(); }
   if (btn.dataset.bar === 'exit') {

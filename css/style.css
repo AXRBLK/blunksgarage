@@ -624,3 +624,22 @@ body[data-view="grid"] #rowload { left: 50%; bottom: 50%; transform: translateX(
   #swipehint svg { display: block; width: 100%; height: 100%; fill: none; stroke: var(--poster-face); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
   body[data-view="ride"]:not(.is-swiped) .rowchev { display: none !important; }
 }
+
+/* ---------- phones held sideways: laid out like the desktop, scaled to the short screen ---------- */
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 621px) {
+  :root { --rowh: calc(27vh * var(--size, 1)); --pad: 18px; }
+  #top { min-height: 100svh; margin-bottom: 0; padding-top: 18px; padding-bottom: calc(var(--rowh) + 12px); }
+  #logo { zoom: 0.8; }
+  #welcome { font-size: 0.7rem; }
+  body[data-view="grid"] #top { min-height: 100svh; padding-bottom: 18px; }
+  #pills { transform: scale(0.72); transform-origin: 100% 100%; gap: 18px; }
+  #plate { width: 104px; }
+  /* the header fills the short screen, so the corner buttons and plate wait until it scrolls away, off the bikes */
+  body:not(.is-down) #pills, body:not(.is-down) #plate { opacity: 0; pointer-events: none; }
+  #pills, #plate { transition: opacity 0.3s ease; }
+  #about { margin-top: 1.4rem; }
+}
+
+#adminbar .adminbar__icon { display: inline-grid; place-items: center; width: 40px; padding: 0; }
+#adminbar .adminbar__icon svg { width: 22px; height: 22px; fill: #fff; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.settings { scroll-margin-top: 90px; }
