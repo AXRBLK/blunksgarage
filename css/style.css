@@ -522,3 +522,9 @@ body[data-buttons="enamel"] #tip { background: #2c4fa8; color: var(--poster-face
 @keyframes rowload-dot1 { 0%, 10% { opacity: 0; } 18%, 82% { opacity: 1; } 92%, 100% { opacity: 0; } }
 @keyframes rowload-dot2 { 0%, 28% { opacity: 0; } 36%, 82% { opacity: 1; } 92%, 100% { opacity: 0; } }
 @keyframes rowload-dot3 { 0%, 46% { opacity: 0; } 54%, 82% { opacity: 1; } 92%, 100% { opacity: 0; } }
+
+/* editor: colors already used on other bikes, one click to add */
+.colorpicks { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; flex-basis: 100%; margin: 2px 0 0 calc(3.6em + 6px); }
+.colorpicks__label { font-size: 11.5px; color: #777; margin-right: 2px; }
+.is-edit .colorpick { display: inline-flex; align-items: center; gap: 2px; padding: 2px 9px 2px 6px; border: 1px dashed #b9b9b9; border-radius: 999px; font: 0.82rem var(--mono); background: #fff; }
+.is-edit .colorpick:hover { border-style: solid; border-color: var(--navy); }

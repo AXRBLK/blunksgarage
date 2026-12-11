@@ -100,6 +100,13 @@ function addedText(b) {
   return isNaN(t) ? 'Added: not recorded' : `Added ${new Date(t).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}`;
 }
 
+/** Every color named on any bike, once each (first spelling and shade win), for suggestions. */
+function knownColors() {
+  const seen = new Map();
+  draft.bikes.forEach(b => colors(b.colors).forEach(c => { const k = c.name.toLowerCase(); if (c.name && !seen.has(k)) seen.set(k, c); }));
+  return [...seen.values()];
+}
+
 function engineTypes() {
   const out = list(draft.config.engine_types);
   draft.bikes.forEach(b => { const e = engineOf(b); if (e && !out.some(o => same(o, e))) out.push(e); });
@@ -133,7 +140,9 @@ function bikeRow(b, i) {
       <div class="meta meta--edit">
         <label>Built ${field('built', b.built, 'Year built')}</label>
         <label>Weight ${field('weight', b.weight, 'Weight')}</label>
-        <div class="chips"><span class="chips__label">Colors</span>${colorChips}<span class="chipadd"><input type="color" value="#2f6fb3" aria-label="Pick a color"><input type="text" placeholder="Color name" aria-label="Color name" data-color-name><button type="button" data-act="color-add">Add</button></span></div>
+        <div class="chips"><span class="chips__label">Colors</span>${colorChips}<span class="chipadd"><input type="color" value="#2f6fb3" aria-label="Pick a color"><input type="text" placeholder="Color name" aria-label="Color name" data-color-name list="all-colors" autocomplete="off"><button type="button" data-act="color-add">Add</button></span>
+          ${(() => { const mine = colors(b.colors).map(c => c.name.toLowerCase()), picks = knownColors().filter(c => !mine.includes(c.name.toLowerCase())).slice(0, 12);
+            return picks.length ? `<span class="colorpicks"><span class="colorpicks__label">Used on other bikes:</span>${picks.map(c => `<button type="button" class="colorpick" data-act="color-pick" data-v="${esc(c.name)}" data-hex="${esc(c.hex)}" title="Add ${esc(c.name)}"><i class="swatch" style="--c:${esc(c.hex || '#ccc')}"></i>${esc(c.name)}</button>`).join('')}</span>` : ''; })()}</div>
         <div class="richrow"><span>Shows</span>${richBox('shows', links(b.shows), 'Shows', true)}</div>
       </div>
       ${richBox('description', rich(b.description), 'The story of this bike…')}
@@ -169,7 +178,7 @@ function bikeRow(b, i) {
 function paint() {
   const cfg = draft.config;
   const allTags = [...new Set(draft.bikes.flatMap(b => list(b.tags)))];
-  $('#bikes').innerHTML = `<datalist id="all-tags">${allTags.map(t => `<option value="${esc(t)}">`).join('')}</datalist><datalist id="all-engines">${engineTypes().map(t => `<option value="${esc(t)}">`).join('')}</datalist><datalist id="all-brands">${[...new Set(draft.bikes.map(b => b.brand).filter(Boolean))].map(t => `<option value="${esc(t)}">`).join('')}</datalist>
+  $('#bikes').innerHTML = `<datalist id="all-tags">${allTags.map(t => `<option value="${esc(t)}">`).join('')}</datalist><datalist id="all-engines">${engineTypes().map(t => `<option value="${esc(t)}">`).join('')}</datalist><datalist id="all-colors">${knownColors().map(c => `<option value="${esc(c.name)}">`).join('')}</datalist><datalist id="all-brands">${[...new Set(draft.bikes.map(b => b.brand).filter(Boolean))].map(t => `<option value="${esc(t)}">`).join('')}</datalist>
     <div class="adders"><form class="addbike"><input class="ed" name="name" placeholder="Name of the new bike" aria-label="Name of the new bike" required><button type="submit">+ Add bike</button></form>
       <form class="importbike"><input class="ed" name="url" type="url" placeholder="Or paste one of your Bring a Trailer listing links" aria-label="Bring a Trailer listing link" data-bat required><button type="submit">Import listing</button></form>
       <label class="sorter">Sort the list <select class="ed" data-sort aria-label="Sort the list of bikes"><option value="">As arranged</option><option value="added-desc">Newest added first</option><option value="added-asc">Oldest added first</option><option value="built-desc">Newest built first</option><option value="built-asc">Oldest built first</option></select></label></div>
@@ -294,6 +303,10 @@ document.addEventListener('input', e => {
   if (!state.editing) return;
   const t = e.target;
   if (t.dataset.cfg) { draft.config[t.dataset.cfg] = t.value; touch(); }
+  else if ('colorName' in t.dataset) { // a name already used elsewhere brings its shade with it
+    const known = knownColors().find(c => same(c.name, t.value.trim()));
+    if (known && known.hex) t.parentElement.querySelector('input[type=color]').value = known.hex.length === 4 ? '#' + [...known.hex.slice(1)].map(x => x + x).join('') : known.hex.slice(0, 7);
+  }
   else if (t.dataset.rich || t.dataset.cfgrich) syncRich(t);
   else if ('cutSize' in t.dataset) { // this bike's own size against the others; the preview follows the slider
     const b = bikeOf(t); b.cutout_size = t.value === '100' ? '' : t.value;
@@ -390,10 +403,13 @@ document.addEventListener('click', e => {
   else if (act === 'del') draft.bikes.splice(i, 1); // its photo folder stays in Drive
   else if (act === 'tag-del') b.tags = list(b.tags).filter(t => !same(t, btn.dataset.v)).join(', ');
   else if (act === 'color-del') b.colors = list(b.colors).filter((c, n) => n !== +btn.dataset.v).join(', ');
+  else if (act === 'color-pick') b.colors = [...list(b.colors), `${btn.dataset.v} ${btn.dataset.hex}`.trim()].join(', ');
   else if (act === 'color-add') {
     const wrap = btn.parentElement, hex = $('input[type=color]', wrap).value, name = $('[data-color-name]', wrap).value.trim().replace(/[,#]/g, '');
     if (!name) { status('Give the color a name, then Add.'); $('[data-color-name]', wrap).focus(); return; }
-    b.colors = [...list(b.colors), `${name} ${hex}`].join(', ');
+    if (colors(b.colors).some(c => same(c.name, name))) { status(`${name} is already on this bike.`); return; }
+    const known = knownColors().find(c => same(c.name, name)); // a known color keeps its usual spelling
+    b.colors = [...list(b.colors), `${known ? known.name : name} ${hex}`].join(', ');
   } else if (act === 'img-left' || act === 'img-right') {
     const j = act === 'img-left' ? k - 1 : k + 1;
     [imgs[k], imgs[j]] = [imgs[j], imgs[k]];
