@@ -54,7 +54,7 @@ Everything lives in the **Blunk's Garage** folder in Google Drive (ab@xerophytel
 | `description` | HTML from the editor, or by hand: blank line = new paragraph, links as `[text](https://url)` |
 | `visible` | `FALSE` hides the bike without deleting the row |
 
-**Photos** go in `images/<slug>/`, one folder per bike. Any image dropped in the folder shows up; file name sets the order (`beast-01.jpg`, `beast-02.jpg`, ...). A name starting with `_` is skipped. `images/site/` holds site art: files starting with `about` appear in the About section.
+**Photos** live in one Drive folder per bike under `images/`. The folders are named for people: nickname, year, make, engine model ("Beast 1988 BMW R100"), and the name follows those fields whenever the editor saves. What ties a folder to its bike is the slug in the folder's Drive description (Details pane), so renaming a folder by hand does no harm, but clearing that description would orphan it. A new folder made by hand needs the bike's slug as its name or its description. Any image dropped in the folder shows up; file name sets the order (`beast-01.jpg`, `beast-02.jpg`, ...). A name starting with `_` is skipped. `images/site/` holds site art: files starting with `about` appear in the About section.
 
 Sheet edits show on the next reload (running `authorize` sets up a trigger that clears the API's cache whenever the sheet changes). Photos dropped into Drive by hand can take up to five minutes; `clearCache` in the Apps Script editor, or adding `?fresh=1` to the `/exec` URL once, skips the wait.
 

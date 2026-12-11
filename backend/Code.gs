@@ -71,12 +71,44 @@ function rows_(ss, name) {
   });
 }
 
-/** { folderName: Folder } for every subfolder of the images folder. */
+/**
+ * { slug: Folder } for every subfolder of the images folder.
+ * A bike's folder is named for people ("Beast 1988 BMW R100") and carries the bike's slug in its Drive
+ * description, which is what ties it to its row. Folders without a description are matched by name, as before.
+ */
 function imageFolders_() {
   var out = {};
   var it = DriveApp.getFolderById(IMAGES_FOLDER_ID).getFolders();
-  while (it.hasNext()) { var f = it.next(); out[f.getName().trim().toLowerCase()] = f; }
+  while (it.hasNext()) {
+    var f = it.next(), tag = String(f.getDescription() || '').trim().toLowerCase();
+    out[/^[a-z0-9-]+$/.test(tag) ? tag : f.getName().trim().toLowerCase()] = f;
+  }
   return out;
+}
+
+/** The folder for a slug, made if it does not exist yet. */
+function folderFor_(folders, slug) {
+  if (!folders[slug]) { folders[slug] = DriveApp.getFolderById(IMAGES_FOLDER_ID).createFolder(slug); folders[slug].setDescription(slug); }
+  return folders[slug];
+}
+
+/** "Beast 1988 BMW R100": nickname, year, make, engine model (the model stands in when no engine model is set). */
+function folderName_(b) {
+  var parts = [b.name, b.year, b.brand, b.engine || b.model].map(function (v) { return String(v || '').trim(); }).filter(function (v) { return v; });
+  return parts.join(' ').replace(/\s+/g, ' ').slice(0, 120) || b.slug;
+}
+
+/** Gives every bike's folder its readable name and tags it with the slug. The site folder is left alone. */
+function nameFolders_(bikes, folders) {
+  var renamed = 0;
+  bikes.forEach(function (b) {
+    var f = folders[b.slug];
+    if (!f || b.slug === 'site') return;
+    if (String(f.getDescription() || '').trim().toLowerCase() !== b.slug) f.setDescription(b.slug);
+    var name = folderName_(b);
+    if (f.getName() !== name) { f.setName(name); renamed++; }
+  });
+  return renamed;
 }
 
 /** {id, name, v} of a folder's cutout file, or null. v changes when the cutout is replaced. */
@@ -209,9 +241,11 @@ function save_(req) {
     if (rows.length) sh.getRange(2, 1, rows.length, head.length).setValues(rows);
   }
 
+  var folders = imageFolders_();
+  if (Array.isArray(req.bikes)) nameFolders_(req.bikes, folders); // folder names follow the nickname, year, make and engine model
+
   // Photo order is the file name order, so reordering renames: slug-01, slug-02, ...
   var order = req.imageOrder || {};
-  var folders = imageFolders_();
   Object.keys(order).forEach(function (slug) {
     var folder = folders[slug];
     if (!folder) return;
@@ -239,7 +273,7 @@ function upload_(req) {
   var bytes = Utilities.base64Decode(req.data);
   if (bytes.length > 12 * 1024 * 1024) throw new Error('Image is over 12 MB.');
   var folders = imageFolders_();
-  var folder = folders[slug] || DriveApp.getFolderById(IMAGES_FOLDER_ID).createFolder(slug);
+  var folder = folderFor_(folders, slug);
   var max = 0;
   var it = folder.getFiles();
   while (it.hasNext()) { var m = it.next().getName().match(/-(\d+)\.[a-z0-9]+$/i); if (m) max = Math.max(max, parseInt(m[1], 10)); }
@@ -413,7 +447,7 @@ function importPhotos_(req) {
   var urls = (req.urls || []).filter(function (u) { return BAT_HOST.test(u) && /\/wp-content\/uploads\//.test(u); }).slice(0, 6);
   if (!slug || slug === 'site' || !urls.length) throw new Error('Nothing to import.');
   var folders = imageFolders_();
-  var folder = folders[slug] || DriveApp.getFolderById(IMAGES_FOLDER_ID).createFolder(slug);
+  var folder = folderFor_(folders, slug);
   var max = 0, it = folder.getFiles();
   while (it.hasNext()) { var m = it.next().getName().match(/-(\d+)\.[a-z0-9]+$/i); if (m) max = Math.max(max, parseInt(m[1], 10)); }
   var answers = UrlFetchApp.fetchAll(urls.map(function (u) { return { url: u, muteHttpExceptions: true, followRedirects: true }; }));
@@ -482,6 +516,13 @@ function shareImages() {
   Logger.log('images folder: anyone with the link can view');
 }
 
+/** Run once to rename the photo folders from what the sheet says now. Saving in the editor does the same from then on. */
+function nameFolders() {
+  var n = nameFolders_(rows_(SpreadsheetApp.openById(SHEET_ID), 'Bikes').map(function (b) { if (!b.engine && b.family) b.engine = b.family; return b; }), imageFolders_());
+  clearCache();
+  Logger.log(n + ' folder(s) renamed.');
+}
+
 /** Run after editing the sheet or adding photos if you do not want to wait for the 5-minute cache. */
 function clearCache() {
   CacheService.getScriptCache().remove(CACHE_KEY);
@@ -517,7 +558,7 @@ function importFromCargo() {
       if (res.getResponseCode() !== 200) throw new Error('HTTP ' + res.getResponseCode());
       var blob = res.getBlob();
       if (String(blob.getContentType()).indexOf('image/') !== 0) throw new Error('Not an image: ' + blob.getContentType());
-      var folder = folders[folderName] || (folders[folderName] = root.createFolder(folderName));
+      var folder = folderFor_(folders, folderName);
       var old = folder.getFilesByName(fileName);
       while (old.hasNext()) old.next().setTrashed(true);
       folder.createFile(blob.setName(fileName));
