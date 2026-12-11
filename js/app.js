@@ -3,7 +3,7 @@ import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const CACHE_KEY = 'blunksgarage-site-v2';
-export const state = { site: null, engine: '', tag: '', color: '', logoView: 'stacked', lightbox: { list: [], i: 0 }, editing: false, adminRender: null };
+export const state = { site: null, engine: '', tag: '', color: '', open: '', logoView: 'stacked', lightbox: { list: [], i: 0 }, editing: false, adminRender: null };
 export { API_URL };
 
 /* ---------- helpers ---------- */
@@ -99,7 +99,7 @@ export const engineOf = b => b.engine || b.family || '';
 
 /** Drive files are {id, name}; the repo snapshot uses {src, name}. */
 export function imgUrl(img, width) {
-  if (img.id) return `https://lh3.googleusercontent.com/d/${img.id}=w${width}`;
+  if (img.id) return `https://lh3.googleusercontent.com/d/${img.id}=w${width}${img.v ? `?v=${img.v}` : ''}`;
   // snapshot photos still on Cargo's CDN: ask it for the size we need
   return String(img.src).replace(/(freight\.cargo\.site\/w\/)\d+/, `$1${width}`);
 }
@@ -136,6 +136,7 @@ export function render() {
   // header photo: a file named header.* in images/site, else the copy in the repo
   const hero = (state.site.site || []).find(i => /^header/i.test(i.name)), heroSrc = hero ? imgUrl(hero, 2400) : 'assets/header.jpg';
   if ($('#hero').dataset.src !== heroSrc) { $('#hero').dataset.src = heroSrc; $('#hero').onerror = () => { $('#hero').onerror = null; $('#hero').src = 'assets/header.jpg'; }; $('#hero').src = heroSrc; }
+  parade();
   // ?logo=ridge previews a view without changing the sheet
   const view = new URLSearchParams(location.search).get('logo') || cfg.logo_view || 'stacked';
   if (!$('#logo').innerHTML || view !== state.logoView) setLogo(view, !$('#logo').innerHTML);
@@ -165,6 +166,40 @@ export function render() {
   pills(cfg);
 }
 
+/* ---------- the ride along the bottom of the header ---------- */
+
+const yearOf = b => parseInt(b.built, 10) || parseInt(b.year, 10) || 9999;
+let paradeKey = '';
+/**
+ * Every bike with a cutout crosses the header left to right, oldest build first, at one steady speed.
+ * The gaps between them are uneven and re-drawn on each visit. One lap lasts until the last bike is across.
+ * Clicking a rider opens that bike's section below.
+ */
+function parade() {
+  const box = $('#parade');
+  const riders = state.site.bikes.filter(b => b.cutout && b.visible !== false).map((b, i) => ({ b, i })).sort((x, y) => yearOf(x.b) - yearOf(y.b) || x.i - y.i).map(x => x.b);
+  const key = riders.map(b => `${b.cutout.id}:${b.cutout.v || ''}:${b.cutout_flip || ''}`).join('|') + '@' + Math.round(innerWidth / 50);
+  if (key === paradeKey) return;
+  paradeKey = key;
+  box.innerHTML = '';
+  if (!riders.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const W = box.clientWidth || innerWidth, run = 260, speed = 46 + W / 60; // px per second: unhurried at any width
+  const cross = (W + run * 2) / speed * 1000;
+  let at = 600;
+  const starts = riders.map(() => { const t = at; at += 5200 + Math.random() * 7800; return t; });
+  const lap = Math.max(at, starts[starts.length - 1] + cross + 1500);
+  riders.forEach((b, n) => {
+    const el = document.createElement('div');
+    el.className = 'parade__bike';
+    el.innerHTML = `<img src="${esc(imgUrl(b.cutout, 500))}" data-id="${esc(b.cutout.id || '')}" data-w="500" data-open="${esc(b.slug)}" title="${esc(b.name)}" alt=""${/^(yes|true|1)$/i.test(b.cutout_flip || '') ? ' class="is-flipped"' : ''} style="animation-delay:-${(Math.random() * 0.9).toFixed(2)}s">`;
+    box.append(el);
+    el.animate([{ transform: `translateX(${-run}px)`, offset: 0 }, { transform: `translateX(${W + run}px)`, offset: cross / lap }, { transform: `translateX(${W + run}px)`, offset: 1 }],
+      { duration: lap, delay: starts[n], iterations: Infinity, fill: 'backwards' });
+  });
+}
+let resizeTimer = 0;
+addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (state.site) parade(); }, 300); });
+
 function pills(cfg) {
   const pl = $('#plate'), on = String(cfg.corner_plate || 'on').toLowerCase() !== 'off';
   pl.hidden = !on;
@@ -180,6 +215,9 @@ function pills(cfg) {
 
 export const galleries = {};
 export const caption = name => name.replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' ');
+
+/** "1988 BMW R100GS". A model that already starts with the brand (older rows) is not given it twice. */
+const modelLine = b => [b.year, b.brand && !String(b.model || '').toLowerCase().startsWith(String(b.brand).toLowerCase()) ? b.brand : '', b.model].filter(Boolean).join(' ');
 
 function pressHtml(b) {
   const items = press(b.press).filter(i => i.url || i.title);
@@ -200,8 +238,10 @@ function bikeHtml(b, cfg) {
   const tags = list(b.tags).map(t => `<a href="#" data-tag="${esc(t)}" class="${same(t, state.tag) ? 'is-on' : ''}">${esc(t)}</a>`).join(', ');
   const thumbs = (b.images || []).map((im, i) =>
     `<button class="thumb" type="button" data-i="${i}" aria-label="Open photo ${i + 1} of ${esc(b.name)}"><img loading="lazy" data-id="${esc(im.id || '')}" data-w="640" src="${esc(imgUrl(im, 640))}" alt="${esc(b.name)}, photo ${i + 1}"></button>`).join('');
-  return `<article class="bike-row" id="${esc(b.slug)}">
-    <header><h2 class="nick">${esc(b.name)}</h2><p class="mono">${esc([b.year, b.model].filter(Boolean).join(' '))}</p>
+  const open = state.open === b.slug;
+  // closed by default: only the name block shows, and a click anywhere on the row opens it
+  return `<article class="bike-row${open ? ' is-open' : ' is-closed'}" id="${esc(b.slug)}"${open ? '' : ` data-open="${esc(b.slug)}"`}>
+    <header><h2 class="nick"><button type="button" data-open="${esc(b.slug)}" aria-expanded="${open}">${esc(b.name)}</button></h2><p class="mono">${esc(modelLine(b))}</p>
       ${engineOf(b) ? `<p class="mono"><a href="#" data-engine="${esc(engineOf(b))}" title="Show all ${esc(engineOf(b))} bikes">${esc(engineOf(b))}</a></p>` : ''}</header>
     <div class="bike-row__text"><div class="meta">${meta}</div><div class="prose">${rich(b.description)}</div>${pressHtml(b)}</div>
     <div class="bike-row__tags">${tags ? `<h3>${esc(cfg.tags_label || 'Category')}</h3><p class="mono">${tags}</p>` : ''}</div>
@@ -216,12 +256,14 @@ function readHash() {
   state.engine = p.get('show') || '';
   state.tag = p.get('tag') || '';
   state.color = p.get('color') || '';
+  state.open = p.get('bike') || '';
 }
 function writeHash() {
   const p = new URLSearchParams();
   if (state.engine) p.set('show', state.engine);
   if (state.tag) p.set('tag', state.tag);
   if (state.color) p.set('color', state.color);
+  if (state.open) p.set('bike', state.open);
   history.replaceState(null, '', p.toString() ? `#${p}` : location.pathname + location.search);
 }
 document.addEventListener('click', e => {
@@ -234,6 +276,17 @@ document.addEventListener('click', e => {
   if ('color' in a.dataset) state.color = same(a.dataset.color, state.color) ? '' : a.dataset.color;
   writeHash();
   render();
+});
+// open or close one bike; a rider in the header or a closed row both lead here
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-open]');
+  if (!t || state.editing || e.target.closest('a')) return;
+  const slug = t.dataset.open, fromRide = !!t.closest('#parade');
+  state.open = state.open === slug && !fromRide ? '' : slug;
+  if (fromRide) { state.engine = state.tag = state.color = ''; } // make sure the bike is not filtered out
+  writeHash();
+  render();
+  if (state.open) { const row = document.getElementById(slug); if (row && (fromRide || row.getBoundingClientRect().top < 60)) row.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 });
 addEventListener('hashchange', () => { if (!state.editing) { readHash(); render(); } });
 

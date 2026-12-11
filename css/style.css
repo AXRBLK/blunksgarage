@@ -335,3 +335,38 @@ select.ed { width: auto; min-width: 8em; }
 #adminbar .adminbar__status { color: #111; font-weight: 600; }
 #adminbar button { border-color: #111; }
 #toast { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 90; padding: 9px 18px; background: #111; color: #fff; border-radius: 999px; font: 500 14px var(--sans); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
+
+/* ---------- the ride along the bottom of the header ---------- */
+#parade { position: absolute; inset: auto 0 0 0; height: clamp(50px, 5.4vw, 96px); overflow: hidden; pointer-events: none; }
+.parade__bike { position: absolute; left: 0; bottom: 0; height: 100%; margin-left: -130px; width: 260px; display: flex; align-items: flex-end; justify-content: center; will-change: transform; }
+.parade__bike img { max-height: 100%; max-width: 100%; display: block; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25)); animation: putter 0.9s ease-in-out infinite; transform-origin: 50% 100%; }
+.parade__bike img.is-flipped, .cutbox__img img.is-flipped { scale: -1 1; }
+@keyframes putter { 0%, 100% { translate: 0 0; } 50% { translate: 0 -1.5px; } }
+
+/* editor: cutout box and header photo */
+.bike-row__photos { min-width: 0; }
+.cutbox { margin-top: 16px; padding: 10px 12px; border: 1px dashed #b5b5b5; border-radius: 4px; }
+.cutbox h3 { font: 600 11px var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: #777; margin-bottom: 8px; }
+.cutbox__img { padding: 10px; border-radius: 3px; background: repeating-conic-gradient(#ececec 0 25%, #fff 0 50%) 0 0 / 16px 16px; }
+.cutbox__img img { display: block; max-width: 100%; max-height: 120px; margin: 0 auto; }
+.cutbox__note { font-size: 12.5px; color: #666; margin: 8px 0; }
+.cutbox__new, .settings__file span { display: inline-block; margin-top: 8px; cursor: pointer; }
+.cutbox__new span, .settings__file b { display: inline-block; font: 500 13px var(--sans); padding: 6px 11px; border: 1px solid #b9b9b9; border-radius: 6px; background: #fff; color: var(--ink); }
+.cutbox__new span:hover, .settings__file b:hover { border-color: var(--navy); }
+@media (max-width: 1000px) { .bike-row__photos { grid-column: 1 / -1; } }
+
+/* ---------- bike rows: closed until picked ---------- */
+.nick button { font: inherit; color: inherit; letter-spacing: inherit; text-align: left; }
+.nick button:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.14em; }
+.bike-row.is-closed { padding-bottom: 0.85rem; cursor: pointer; }
+.bike-row.is-closed > :not(header) { display: none; }
+.bike-row.is-closed > header { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2em 1.4em; }
+.bike-row.is-closed .nick { margin: 0; min-width: 8.5em; }
+.bike-row.is-closed:hover { background: #fafafa; }
+.bike-row.is-closed::after, .bike-row.is-open::after { content: "+"; position: absolute; right: var(--pad); top: 0.75rem; font: 400 1.5rem/1 var(--mono); color: var(--grey); pointer-events: none; }
+.bike-row.is-open::after { content: "\2212"; right: auto; left: calc(var(--pad) + 13.5vw); display: none; }
+.bike-row.is-edit::after { display: none; }
+.parade__bike img { pointer-events: auto; cursor: pointer; transition: filter 0.15s; }
+.parade__bike img:hover { filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25)) brightness(1.12); }
+
+.bike-row { scroll-margin-top: 70px; }

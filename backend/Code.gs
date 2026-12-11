@@ -15,7 +15,8 @@ var SHEET_ID = '1371wSScajnVecEvNOq5V3LQquVI9coOsvqYGucQ3_yM';
 var IMAGES_FOLDER_ID = '1WQ95qV__LaY7syWmsUKQrKrKUssiMb2r';
 var CACHE_KEY = 'site-v1';
 var CACHE_SECONDS = 300; // photos added to Drive by hand show up within 5 minutes; sheet edits and editor saves show at once
-var BIKE_COLUMNS = ['order', 'slug', 'name', 'year', 'model', 'engine', 'built', 'weight', 'colors', 'press', 'shows', 'tags', 'description', 'visible'];
+var BIKE_COLUMNS = ['order', 'slug', 'name', 'year', 'brand', 'model', 'engine', 'built', 'weight', 'colors', 'press', 'shows', 'tags', 'description', 'cutout_flip', 'visible'];
+var CUTOUT_NAME = '_cutout.png'; // the background-free photo used for the ride across the header
 var MAX_FAILS = 8; // wrong passcodes allowed per 10 minutes
 
 function doGet(e) {
@@ -43,6 +44,7 @@ function buildSite_(includeHidden) {
       delete b.family;
       if (includeHidden) b.visible = String(b.visible).toUpperCase() !== 'FALSE'; else delete b.visible;
       b.images = folders[b.slug] ? listImages_(folders[b.slug]) : [];
+      b.cutout = folders[b.slug] ? named_(folders[b.slug], CUTOUT_NAME) : null;
       return b;
     });
 
@@ -75,6 +77,14 @@ function imageFolders_() {
   return out;
 }
 
+/** {id, name} of the file with this exact name in a folder, or null. */
+function named_(folder, name) {
+  var it = folder.getFilesByName(name);
+  if (!it.hasNext()) return null;
+  var f = it.next();
+  return { id: f.getId(), name: name, v: f.getLastUpdated().getTime() };
+}
+
 /** Image files in a folder, ordered by file name. Names starting with "_" are skipped. */
 function listImages_(folder) {
   var out = [];
@@ -104,6 +114,7 @@ function doPost(e) {
       else if (req.action === 'upload') out = upload_(req);
       else if (req.action === 'deleteImage') out = deleteImage_(req);
       else if (req.action === 'preview') out = preview_(req);
+      else if (req.action === 'imageData') out = imageData_(req);
       else throw new Error('Unknown action');
     } finally { lock.releaseLock(); }
   } catch (err) {
@@ -209,9 +220,17 @@ function upload_(req) {
   var ext = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif' }[req.mime];
   var prefix = slug === 'site' ? String(req.prefix || 'about').toLowerCase().replace(/[^a-z0-9]/g, '') : slug;
   var name = prefix + '-' + ('0' + (max + 1)).slice(-2) + ext;
+  if (req.kind === 'cutout' || req.kind === 'header') {
+    // one of each: the new file replaces the old one, which goes to the Drive trash
+    if (req.kind === 'cutout' && req.mime !== 'image/png') throw new Error('A cutout must be a PNG.');
+    if (req.kind === 'header' && slug !== 'site') throw new Error('The header photo belongs in the site folder.');
+    name = req.kind === 'cutout' ? CUTOUT_NAME : 'header' + ext;
+    var olds = folder.getFiles();
+    while (olds.hasNext()) { var o = olds.next(); if (req.kind === 'cutout' ? o.getName() === CUTOUT_NAME : /^header\./i.test(o.getName())) o.setTrashed(true); }
+  }
   var file = folder.createFile(Utilities.newBlob(bytes, req.mime, name));
   clearCache();
-  return { ok: true, image: { id: file.getId(), name: name } };
+  return { ok: true, image: { id: file.getId(), name: name, v: Date.now() } };
 }
 
 /**
@@ -270,17 +289,28 @@ function decode_(s) {
 
 /** Moves a photo to the Drive trash (recoverable for 30 days). Only files inside the images folder. */
 function deleteImage_(req) {
-  var file = DriveApp.getFileById(String(req.id));
-  var ok = false;
-  var parents = file.getParents();
-  while (parents.hasNext()) {
-    var gp = parents.next().getParents();
-    while (gp.hasNext()) if (gp.next().getId() === IMAGES_FOLDER_ID) ok = true;
-  }
-  if (!ok) throw new Error('That file is not one of the site photos.');
+  var file = sitePhoto_(req.id);
   file.setTrashed(true);
   clearCache();
   return { ok: true };
+}
+
+/** A photo's bytes for the editor's cutout tool, which cannot read Drive images directly. */
+function imageData_(req) {
+  var blob = sitePhoto_(req.id).getBlob();
+  if (blob.getBytes().length > 20 * 1024 * 1024) throw new Error('That photo is over 20 MB.');
+  return { ok: true, mime: blob.getContentType(), data: Utilities.base64Encode(blob.getBytes()) };
+}
+
+/** The Drive file with this id, but only if it sits in one of the folders under the images folder. */
+function sitePhoto_(id) {
+  var file = DriveApp.getFileById(String(id));
+  var parents = file.getParents();
+  while (parents.hasNext()) {
+    var gp = parents.next().getParents();
+    while (gp.hasNext()) if (gp.next().getId() === IMAGES_FOLDER_ID) return file;
+  }
+  throw new Error('That file is not one of the site photos.');
 }
 
 /* ---------- run these from the editor ---------- */

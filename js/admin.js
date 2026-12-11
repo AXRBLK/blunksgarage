@@ -99,7 +99,7 @@ function engineTypes() {
 function photoTiles(images, slug, reorder = true) {
   return images.map((im, i) => `<div class="tile${im.id ? '' : ' is-borrowed'}" data-id="${esc(im.id || '')}">
       <img loading="lazy" data-id="${esc(im.id || '')}" data-w="640" src="${esc(imgUrl(im, 640))}" alt="">
-      ${im.id ? `<div class="tile__btns">${reorder ? `<button type="button" data-act="img-left" title="Move earlier"${i ? '' : ' disabled'}>&larr;</button><button type="button" data-act="img-right" title="Move later"${i < images.length - 1 ? '' : ' disabled'}>&rarr;</button>` : ''}${twoStep('img-del', '&times;', 'Remove photo')}</div>`
+      ${im.id ? `<div class="tile__btns">${reorder ? `<button type="button" data-act="img-left" title="Move earlier"${i ? '' : ' disabled'}>&larr;</button><button type="button" data-act="img-right" title="Move later"${i < images.length - 1 ? '' : ' disabled'}>&rarr;</button>` : ''}${reorder ? '<button type="button" data-act="img-cut" title="Cut this photo out for the ride across the header">&#9986;</button>' : ''}${twoStep('img-del', '&times;', 'Remove photo')}</div>`
     : '<span class="tile__note" title="Still on the old site. Run importFromCargo to copy it to Drive.">old site</span>'}
     </div>`).join('')
     + `<label class="tile tile--add"><input type="file" accept="image/*" multiple data-upload="${esc(slug)}" hidden><span>+ Add photos</span></label>`;
@@ -113,7 +113,8 @@ function bikeRow(b, i) {
     <header>
       <label class="lbl">Nickname ${field('name', b.name, 'Nickname', 'ed--nick')}</label>
       <label class="lbl">Year ${field('year', b.year, 'Model year', 'ed--mono')}</label>
-      <label class="lbl">Model ${field('model', b.model, 'Make and model', 'ed--mono')}</label>
+      <label class="lbl">Brand <input class="ed ed--mono" data-f="brand" value="${esc(b.brand)}" list="all-brands" placeholder="Brand" aria-label="Brand"></label>
+      <label class="lbl">Model ${field('model', b.model, 'Model', 'ed--mono')}</label>
       <label class="lbl">Engine type <select class="ed ed--mono" data-f="engine" aria-label="Engine type"><option value="">None</option>${types.map(t => `<option${same(t, engineOf(b)) ? ' selected' : ''}>${esc(t)}</option>`).join('')}<option value="__new">+ New engine type\u2026</option></select></label>
       <div class="rowbtns"><button type="button" data-act="up" title="Move up"${i ? '' : ' disabled'}>&uarr;</button><button type="button" data-act="down" title="Move down"${i < draft.bikes.length - 1 ? '' : ' disabled'}>&darr;</button>
       <button type="button" data-act="hide">${b.visible === false ? 'Show on site' : 'Hide'}</button>${twoStep('del', 'Delete', 'Delete this bike')}</div>
@@ -140,14 +141,23 @@ function bikeRow(b, i) {
     </div>
     <div class="bike-row__tags"><h3>${esc(draft.config.tags_label || 'Category')}</h3>
       <div class="chips chips--col">${tagChips}<input type="text" class="ed" list="all-tags" placeholder="Add a tag, press Enter" aria-label="Add a tag" data-tag-add></div></div>
-    <div class="thumbs thumbs--edit">${photoTiles(b.images || [], b.slug)}</div>
+    <div class="bike-row__photos">
+      <div class="thumbs thumbs--edit">${photoTiles(b.images || [], b.slug)}</div>
+      <div class="cutbox"><h3>Header ride</h3>
+        ${b.cutout ? `<div class="cutbox__img"><img src="${esc(imgUrl(b.cutout, 500))}" alt="Cutout of ${esc(b.name)}"${/^(yes|true|1)$/i.test(b.cutout_flip || '') ? ' class="is-flipped"' : ''}></div>
+          <p class="cutbox__note">It rides left to right. If it is pointing backwards, flip it.</p>
+          <div class="rowbtns"><button type="button" data-act="cut-flip">Flip</button>${twoStep('cut-del', 'Remove', 'Remove the cutout')}</div>`
+        : '<p class="cutbox__note">No cutout yet. Press &#9986; on a side-on photo above, or use a new photo:</p>'}
+        <label class="cutbox__new"><input type="file" accept="image/*" data-cut-new hidden><span>&#9986; ${b.cutout ? 'Replace with' : 'Cut out'} a new photo</span></label>
+      </div>
+    </div>
   </article>`;
 }
 
 function paint() {
   const cfg = draft.config;
   const allTags = [...new Set(draft.bikes.flatMap(b => list(b.tags)))];
-  $('#bikes').innerHTML = `<datalist id="all-tags">${allTags.map(t => `<option value="${esc(t)}">`).join('')}</datalist>
+  $('#bikes').innerHTML = `<datalist id="all-tags">${allTags.map(t => `<option value="${esc(t)}">`).join('')}</datalist><datalist id="all-brands">${[...new Set(draft.bikes.map(b => b.brand).filter(Boolean))].map(t => `<option value="${esc(t)}">`).join('')}</datalist>
     <form class="addbike"><input class="ed" name="name" placeholder="Name of the new bike" aria-label="Name of the new bike" required><button type="submit">+ Add bike</button></form>
     ${draft.bikes.map(bikeRow).join('')}`;
 
@@ -160,7 +170,8 @@ function paint() {
   // site-wide settings sit below everything else
   $('#footer').innerHTML = `<details class="settings"><summary>Site settings</summary><div class="settings__grid">${SETTINGS.map(([k, label, opts]) => `<label>${label}${opts
       ? `<select class="ed" data-cfg="${k}">${opts.map(o => `<option${o === (cfg[k] || opts[0]) ? ' selected' : ''}>${o}</option>`).join('')}</select>`
-      : `<input class="ed" data-cfg="${k}" value="${esc(cfg[k])}">`}</label>`).join('')}</div></details>`;
+      : `<input class="ed" data-cfg="${k}" value="${esc(cfg[k])}">`}</label>`).join('')}
+      <label class="settings__file">Header photo<span><input type="file" accept="image/*" data-header-new hidden><b>Replace the header photo\u2026</b></span></label></div></details>`;
   bar();
 }
 
@@ -290,6 +301,8 @@ document.addEventListener('change', e => {
   if ('pressAdd' in t.dataset && t.value.trim()) addPress(t); // typed rather than pasted: looked up on leaving the field
   if (t.dataset.press === 'url' && t.value.trim()) lookUp(bikeOf(t), +t.closest('[data-k]').dataset.k);
   if (t.dataset.upload) upload(t);
+  if ('cutNew' in t.dataset && t.files[0]) { const f = t.files[0], b = bikeOf(t); t.value = ''; cut(b, async () => f); }
+  if ('headerNew' in t.dataset && t.files[0]) { const f = t.files[0]; t.value = ''; newHeader(f); }
 });
 
 document.addEventListener('keydown', e => {
@@ -325,7 +338,7 @@ document.addEventListener('submit', e => {
   if (!name) return;
   let slug = slugify(name), n = 2;
   while (draft.bikes.some(b => b.slug === slug)) slug = `${slugify(name)}-${n++}`;
-  draft.bikes.unshift({ slug, name, year: '', model: '', engine: '', built: '', weight: '', colors: '', press: '', shows: '', tags: '', description: '', visible: true, images: [] });
+  draft.bikes.unshift({ slug, name, cutout: null, cutout_flip: '', year: '', brand: '', model: '', engine: '', built: '', weight: '', colors: '', press: '', shows: '', tags: '', description: '', visible: true, images: [] });
   touch(); render();
   $(`[data-slug="${slug}"]`)?.scrollIntoView({ block: 'center' });
 });
@@ -353,6 +366,9 @@ document.addEventListener('click', e => {
     [imgs[k], imgs[j]] = [imgs[j], imgs[k]];
     b.reordered = true;
   } else if (act === 'img-del') { removePhoto(imgs, k); return; }
+  else if (act === 'img-cut') { const im = imgs[k]; cut(b, async () => { const d = await api('imageData', { id: im.id }); return new Blob([Uint8Array.from(atob(d.data), c => c.charCodeAt(0))], { type: d.mime }); }); return; }
+  else if (act === 'cut-flip') b.cutout_flip = /^(yes|true|1)$/i.test(b.cutout_flip || '') ? '' : 'yes';
+  else if (act === 'cut-del') { removeCutout(b); return; }
   else if (act === 'press-more') { b.addingPress = true; render(); $(`[data-slug="${b.slug}"] [data-press-add]`)?.focus(); return; }
   else if (act === 'press-refresh') { lookUp(b, +btn.closest('[data-k]').dataset.k); return; }
   else if (act === 'press-del') b.press = pressText(press(b.press).filter((x, n) => n !== +btn.closest('[data-k]').dataset.k));
@@ -435,7 +451,7 @@ async function save() {
   busy = 'Saving…'; status();
   const imageOrder = {};
   draft.bikes.forEach(b => { if (b.reordered) imageOrder[b.slug] = b.images.filter(im => im.id).map(im => im.id); });
-  const bikes = draft.bikes.map(({ images, reordered, addingPress, ...b }) => b);
+  const bikes = draft.bikes.map(({ images, cutout, reordered, addingPress, ...b }) => b);
   try {
     const { site } = await api('save', { config: draft.config, bikes, imageOrder });
     state.site = site; draft = clone(site); dirty = false; busy = '';
@@ -444,12 +460,12 @@ async function save() {
   } catch (err) { busy = ''; status(`Not saved: ${err.message}`); }
 }
 
-/** Shrinks big camera files in the browser (longest side 2400 px) before they go to Drive. */
-async function shrink(file) {
+/** Shrinks big camera files in the browser (longest side 2400 px unless told otherwise) before they go to Drive. */
+async function shrink(file, max = 2400) {
   const asData = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
   try {
     const bmp = await createImageBitmap(file);
-    const scale = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
+    const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
     if (scale === 1 && file.size < 1.5e6 && /^image\/(jpeg|png|webp)$/.test(file.type)) return { mime: file.type, data: await asData(file) };
     const c = document.createElement('canvas');
     c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
@@ -479,6 +495,46 @@ async function upload(input) {
   busy = '';
   render();
   status(failed ? `Stopped after ${done} of ${files.length}. ${failed}` : `${done} photo${done === 1 ? '' : 's'} added to Drive.${slug !== 'site' && !state.site.bikes.some(b => b.slug === slug) ? ' Save to keep the new bike.' : ''}`);
+}
+
+/** Makes the background-free copy of a photo and stores it as the bike's cutout in Drive. */
+async function cut(b, getBlob) {
+  if (busy || !b) return;
+  busy = 'Fetching the photo\u2026'; status();
+  try {
+    const blob = await getBlob();
+    busy = 'Cutting away the background\u2026 the first time takes a minute or two'; status();
+    const { cutOut } = await import('./cutout.js');
+    const data = await cutOut(blob, p => { busy = `Downloading the cutout tool\u2026 ${Math.round(p * 100)}%`; status(); });
+    busy = 'Saving the cutout to Drive\u2026'; status();
+    const { image } = await api('upload', { slug: b.slug, kind: 'cutout', mime: 'image/png', data });
+    b.cutout = image;
+    const saved = state.site.bikes.find(x => x.slug === b.slug);
+    if (saved) saved.cutout = image;
+    busy = ''; render(); status('Cutout saved. Flip it if it points backwards.');
+  } catch (err) { busy = ''; status(`No cutout made: ${err.message}`); }
+}
+
+async function removeCutout(b) {
+  if (busy || !b.cutout) return;
+  busy = 'Removing the cutout\u2026'; status();
+  try {
+    await api('deleteImage', { id: b.cutout.id });
+    b.cutout = null;
+    const saved = state.site.bikes.find(x => x.slug === b.slug);
+    if (saved) saved.cutout = null;
+    busy = ''; render(); status('Cutout moved to the Drive trash.');
+  } catch (err) { busy = ''; status(`Not removed: ${err.message}`); }
+}
+
+async function newHeader(file) {
+  if (busy) return;
+  busy = 'Uploading the header photo\u2026'; status();
+  try {
+    const { image } = await api('upload', { slug: 'site', kind: 'header', ...(await shrink(file, 2800)) });
+    [draft, state.site].forEach(s => { s.site = (s.site || []).filter(i => !/^header\./i.test(i.name)); s.site.push(image); });
+    busy = ''; render(); status('Header photo replaced.');
+  } catch (err) { busy = ''; status(`Header not replaced: ${err.message}`); }
 }
 
 async function removePhoto(imgs, k) {

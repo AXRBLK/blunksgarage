@@ -22,7 +22,7 @@
    "order": "1",
    "slug": "beast",
    "name": "Beast",
-   "model": "BMW R100GS",
+   "model": "R100GS",
    "built": "2021",
    "weight": "365lbs",
    "press": "Bikebound | https://www.bikebound.com/2021/11/30/beast/",
@@ -77,13 +77,15 @@
    ],
    "engine": "R100",
    "colors": "",
-   "year": "1988"
+   "year": "1988",
+   "brand": "BMW",
+   "cutout": null
   },
   {
    "order": "2",
    "slug": "silver-wasp",
    "name": "Silver Wasp",
-   "model": "BMW R100",
+   "model": "R100",
    "built": "2020",
    "weight": "365lbs",
    "press": "Bikebound | https://www.bikebound.com/2020/02/25/silver-wasp/",
@@ -158,13 +160,15 @@
    ],
    "engine": "R100",
    "colors": "",
-   "year": ""
+   "year": "",
+   "brand": "BMW",
+   "cutout": null
   },
   {
    "order": "3",
    "slug": "bride-of-franky",
    "name": "Bride of Franky",
-   "model": "BMW R100GS",
+   "model": "R100GS",
    "built": "2019",
    "weight": "365lbs",
    "press": "",
@@ -195,13 +199,15 @@
    ],
    "engine": "R100",
    "colors": "",
-   "year": "1988"
+   "year": "1988",
+   "brand": "BMW",
+   "cutout": null
   },
   {
    "order": "4",
    "slug": "franky",
    "name": "Franky",
-   "model": "BMW R100GS",
+   "model": "R100GS",
    "built": "2019",
    "weight": "365lbs",
    "press": "Bikebound | https://www.bikebound.com/2019/03/11/bmw-r100gs-restomod/",
@@ -240,13 +246,15 @@
    ],
    "engine": "R100",
    "colors": "",
-   "year": "1988"
+   "year": "1988",
+   "brand": "BMW",
+   "cutout": null
   },
   {
    "order": "5",
    "slug": "norma",
    "name": "Norma",
-   "model": "BMW R80RT",
+   "model": "R80RT",
    "built": "2020",
    "weight": "365lbs",
    "press": "Bikebound | https://www.bikebound.com/2020/12/11/bmw-r80rt-scrambler/",
@@ -289,13 +297,15 @@
    ],
    "engine": "R80",
    "colors": "",
-   "year": "1983"
+   "year": "1983",
+   "brand": "BMW",
+   "cutout": null
   },
   {
    "order": "6",
    "slug": "valhalla",
    "name": "Valhalla",
-   "model": "BMW R65",
+   "model": "R65",
    "built": "2019",
    "weight": "?",
    "press": "Bikebound | https://www.bikebound.com/2019/04/11/bmw-r65-valhalla/",
@@ -346,7 +356,9 @@
    ],
    "engine": "R65",
    "colors": "",
-   "year": "1986"
+   "year": "1986",
+   "brand": "BMW",
+   "cutout": null
   }
  ],
  "site": [

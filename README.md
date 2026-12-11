@@ -8,13 +8,15 @@ Static site on GitHub Pages (no build step). Text comes from a Google Sheet and 
 
 Click the map in the About section three times in a row (or add `#edit` to the address), then enter the passcode.
 
-- A bike's name is four fields: Nickname (shown large and italic), Year, Model and Engine type.
+- A bike's name is five fields: Nickname (shown large and italic), Year, Brand, Model and Engine type.
 - Shows, the description and the About text each have their own **bold**, *italic*, underline, highlight, bulleted list and link buttons above the box: select the words, then press the button.
 - Press sits under the description. Paste an article link and, with no further click, the backend reads the article's title, publish date and favicon; the label, date and link stay editable, and the round arrow looks the link up again. The + under the list opens a row for the next article. If a site refuses to be read, the date is taken from the address when it has one.
 - Engine type is a dropdown; "+ New engine type" adds a choice for every bike and a new option in the Show filter.
 - Colors are a picked swatch plus a name. On the site they show as dots, and clicking one filters the page.
 - Tags: type and press Enter. Click the x to remove.
 - Photos: "+ Add photos" uploads straight to the bike's Drive folder (large files are shrunk to 2400 px first). The x moves a photo to the Drive trash. Arrows change the order.
+- Header ride: the scissors button on a photo cuts its background away in the browser and stores the result as that bike's cutout (`_cutout.png` in its Drive folder). "Cut out a new photo" does the same from a fresh file without adding it to the gallery. Flip turns a bike that points backwards. The first cutout downloads the tool, which takes a minute or two.
+- Site settings has "Replace the header photo".
 - Bikes can be added, moved up and down, hidden, or deleted. Deleting removes the row; the photo folder stays in Drive.
 - "Site settings" holds the title, welcome text, Instagram link, clock, logo view and engine type list.
 
@@ -41,7 +43,7 @@ Everything lives in the **Blunk's Garage** folder in Google Drive (ab@xerophytel
 | `order` | Sort order on the page, lowest first |
 | `slug` | Short id, lowercase with dashes (`silver-wasp`). Must match the bike's photo folder name |
 | `name` | The nickname, shown large and italic |
-| `year`, `model` | Model year and make/model, shown together on the line below |
+| `year`, `brand`, `model` | Shown together on the line below the nickname |
 | `engine` | Engine type. Drives the **Show** filter, in the order of `engine_types` in Config |
 | `built`, `weight` | Shown as written. Leave blank to hide the line |
 | `colors` | Comma separated, each a name and a hex code: `Gulf blue #6bb7e0, Orange #f26b1d` |
@@ -61,6 +63,10 @@ Sheet edits show on the next reload (running `authorize` sets up a trigger that 
 
 **Corner plate.** The number plate fixed in the lower left corner is on while `corner_plate` is `on`; `plate_number` sets its digits (1929 by default). Clicking it returns to the top.
 
+**Bike list.** Each bike shows as one closed line (nickname, year, brand, model, engine type). Clicking the line opens it; clicking its name again closes it. The open bike is kept in the address, so a link to one bike can be shared.
+
+**Header ride.** Every bike that has a cutout rides left to right along the bottom of the header, oldest build first (by `built`, then `year`), at one steady speed with uneven gaps that change on each visit. Clicking a rider opens that bike.
+
 **Header photo.** The photo behind the logo is `assets/header.jpg`. A file named `header.jpg` (or .png) in `images/site/` in Drive replaces it.
 
 ## Layout
@@ -69,6 +75,7 @@ Sheet edits show on the next reload (running `authorize` sets up a trigger that 
 | --- | --- |
 | `index.html`, `css/style.css`, `js/app.js` | The site |
 | `js/admin.js` | The editor, loaded only when opened |
+| `js/cutout.js` | Background removal for the header ride, loaded only when used (pulls @imgly/background-removal from a CDN) |
 | `js/config.js` | `API_URL`, the only value to fill in |
 | `js/logo.js` | Logo drawing as SVG paths |
 | `data/fallback.json` | Snapshot shown while `API_URL` is empty, or if the API cannot be reached on a first visit |
