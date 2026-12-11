@@ -110,7 +110,6 @@ function photoTiles(images, slug, reorder = true) {
 }
 
 function bikeRow(b, i) {
-  const types = engineTypes();
   const tagChips = list(b.tags).map(t => `<span class="chip">${esc(t)}<button type="button" data-act="tag-del" data-v="${esc(t)}" aria-label="Remove ${esc(t)}">&times;</button></span>`).join('');
   const colorChips = colors(b.colors).map((c, k) => `<span class="chip"><i class="swatch" style="--c:${esc(c.hex || '#ccc')}"></i>${esc(c.name)}<button type="button" data-act="color-del" data-v="${k}" aria-label="Remove ${esc(c.name)}">&times;</button></span>`).join('');
   return `<article class="bike-row is-edit${b.visible === false ? ' is-hidden' : ''}" data-slug="${esc(b.slug)}">
@@ -119,7 +118,7 @@ function bikeRow(b, i) {
       <label class="lbl">Year ${field('year', b.year, 'Model year', 'ed--mono')}</label>
       <label class="lbl">Brand <input class="ed ed--mono" data-f="brand" value="${esc(b.brand)}" list="all-brands" placeholder="Brand" aria-label="Brand"></label>
       <label class="lbl">Model ${field('model', b.model, 'Model', 'ed--mono')}</label>
-      <label class="lbl">Engine model <select class="ed ed--mono" data-f="engine" aria-label="Engine model"><option value="">None</option>${types.map(t => `<option${same(t, engineOf(b)) ? ' selected' : ''}>${esc(t)}</option>`).join('')}<option value="__new">+ New engine model\u2026</option></select></label>
+      <label class="lbl">Engine model <input class="ed ed--mono" data-f="engine" data-engine-pick value="${esc(engineOf(b))}" list="all-engines" placeholder="Type to search" aria-label="Engine model" autocomplete="off"></label>
       <div class="rowbtns"><button type="button" data-act="up" title="Move up"${i ? '' : ' disabled'}>&uarr;</button><button type="button" data-act="down" title="Move down"${i < draft.bikes.length - 1 ? '' : ' disabled'}>&darr;</button>
       <button type="button" data-act="hide">${b.visible === false ? 'Show on site' : 'Hide'}</button>${twoStep('del', 'Delete', 'Delete this bike')}</div>
       ${b.visible === false ? '<p class="rownote">Hidden from the site</p>' : ''}</header>
@@ -161,7 +160,7 @@ function bikeRow(b, i) {
 function paint() {
   const cfg = draft.config;
   const allTags = [...new Set(draft.bikes.flatMap(b => list(b.tags)))];
-  $('#bikes').innerHTML = `<datalist id="all-tags">${allTags.map(t => `<option value="${esc(t)}">`).join('')}</datalist><datalist id="all-brands">${[...new Set(draft.bikes.map(b => b.brand).filter(Boolean))].map(t => `<option value="${esc(t)}">`).join('')}</datalist>
+  $('#bikes').innerHTML = `<datalist id="all-tags">${allTags.map(t => `<option value="${esc(t)}">`).join('')}</datalist><datalist id="all-engines">${engineTypes().map(t => `<option value="${esc(t)}">`).join('')}</datalist><datalist id="all-brands">${[...new Set(draft.bikes.map(b => b.brand).filter(Boolean))].map(t => `<option value="${esc(t)}">`).join('')}</datalist>
     <div class="adders"><form class="addbike"><input class="ed" name="name" placeholder="Name of the new bike" aria-label="Name of the new bike" required><button type="submit">+ Add bike</button></form>
       <form class="importbike"><input class="ed" name="url" type="url" placeholder="Or paste one of your Bring a Trailer listing links" aria-label="Bring a Trailer listing link" data-bat required><button type="submit">Import listing</button></form></div>
     ${draft.bikes.map(bikeRow).join('')}`;
@@ -287,20 +286,17 @@ document.addEventListener('input', e => {
   if (t.dataset.cfg) { draft.config[t.dataset.cfg] = t.value; touch(); }
   else if (t.dataset.rich || t.dataset.cfgrich) syncRich(t);
   else if (t.dataset.press) { const b = bikeOf(t), items = press(b.press); items[+t.closest('[data-k]').dataset.k][t.dataset.press] = t.value.trim(); b.press = pressText(items); touch(); }
-  else if (t.dataset.f === 'engine' && t.value === '__new') {
-    const input = document.createElement('input');
-    input.className = 'ed'; input.dataset.f = 'engine'; input.dataset.newEngine = '1'; input.placeholder = 'New engine model';
-    t.replaceWith(input); input.focus();
-  } else if (t.dataset.f && bikeOf(t)) { bikeOf(t)[t.dataset.f] = t.value; touch(); }
+  else if (t.dataset.f && bikeOf(t)) { bikeOf(t)[t.dataset.f] = t.value; touch(); }
 });
 
 document.addEventListener('change', e => {
   if (!state.editing) return;
   const t = e.target;
-  if (t.dataset.newEngine) { // a newly typed engine model joins the list every bike's dropdown offers
-    const v = t.value.trim();
-    if (v && !list(draft.config.engine_types).some(o => same(o, v))) draft.config.engine_types = [...list(draft.config.engine_types), v].join(', ');
-    bikeOf(t).engine = v; touch(); render();
+  if ('enginePick' in t.dataset) {
+    // settle on the list's own spelling; a model that is not in the list yet joins it for every bike
+    const v = t.value.trim(), known = engineTypes().find(o => same(o, v));
+    if (v && !known) draft.config.engine_types = [...list(draft.config.engine_types), v].join(', ');
+    bikeOf(t).engine = known || v; touch(); render();
   }
   if (t.dataset.cfg === 'engine_types') render();
   if ('pressAdd' in t.dataset && t.value.trim()) addPress(t); // typed rather than pasted: looked up on leaving the field

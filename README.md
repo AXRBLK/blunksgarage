@@ -11,7 +11,7 @@ Click the map in the About section three times in a row (or add `#edit` to the a
 - A bike's name is five fields: Nickname (shown large and italic), Year, Brand, Model and Engine model.
 - Shows, the description and the About text each have their own **bold**, *italic*, underline, highlight, bulleted list and link buttons above the box: select the words, then press the button.
 - Press sits under the description. Paste an article link and, with no further click, the backend reads the article's title, publish date and favicon; the label, date and link stay editable, and the round arrow looks the link up again. The + under the list opens a row for the next article. If a site refuses to be read, the date is taken from the address when it has one.
-- Engine model is a dropdown; "+ New engine model" adds a choice for every bike and a new option in the Show filter.
+- Engine model is a search box over the list: type a few characters and pick. A model that is not in the list is added to it for every bike, and becomes an option in the Show filter once a bike uses it.
 - Colors are a picked swatch plus a name. On the site they show as dots, and clicking one filters the page.
 - Tags: type and press Enter. Click the x to remove.
 - Photos: "+ Add photos" uploads straight to the bike's Drive folder (large files are shrunk to 2400 px first). The x moves a photo to the Drive trash. Arrows change the order.
