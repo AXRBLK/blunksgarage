@@ -338,7 +338,7 @@ select.ed { width: auto; min-width: 8em; }
 #toast { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 90; padding: 9px 18px; background: #111; color: #fff; border-radius: 999px; font: 500 14px var(--sans); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
 
 /* ---------- the row of bikes along the bottom of the header ---------- */
-#parade { position: absolute; inset: auto 0 0 0; height: calc(clamp(64px, 7vw, 124px) * var(--size, 1)); display: flex; align-items: flex-end; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; cursor: grab; -webkit-overflow-scrolling: touch; }
+#parade { position: absolute; inset: auto 0 0 0; height: var(--rowh); display: flex; align-items: flex-end; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; cursor: grab; -webkit-overflow-scrolling: touch; }
 #parade::-webkit-scrollbar { display: none; }
 #parade:active { cursor: grabbing; }
 .parade__bike { flex: none; height: 100%; display: flex; align-items: flex-end; padding: 0; margin-left: 5vw; cursor: pointer; }
@@ -393,7 +393,7 @@ select.ed { width: auto; min-width: 8em; }
 #tip span { display: block; margin-top: 0.2em; font: 400 1.06rem var(--mono); text-transform: uppercase; }
 
 /* chevrons hinting that the row scrolls: small screens and touch devices only */
-.rowchev { display: none; position: absolute; bottom: 0; z-index: 2; width: 30px; height: calc(clamp(64px, 7vw, 124px) * var(--size, 1)); align-items: center; justify-content: center; }
+.rowchev { display: none; position: absolute; bottom: 0; z-index: 2; width: 30px; height: var(--rowh); align-items: center; justify-content: center; }
 .rowchev--l { left: 0; background: linear-gradient(to right, rgba(0, 0, 0, 0.22), transparent); }
 .rowchev--r { right: 0; background: linear-gradient(to left, rgba(0, 0, 0, 0.22), transparent); }
 .rowchev svg { width: 11px; height: 26px; fill: none; stroke: #fff; stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.5)); }
@@ -404,13 +404,11 @@ select.ed { width: auto; min-width: 8em; }
 }
 /* phones: bigger bikes, a little more room between them */
 @media (max-width: 620px) {
-  #parade, .rowchev { height: calc(112px * var(--size, 1)); }
   .parade__bike { margin-left: 9vw; }
-  #top { min-height: 430px; }
 }
 
 /* phones: keep the welcome line clear of the row of bikes */
-@media (max-width: 620px) { #top { padding-bottom: calc(112px * var(--size, 1) + 18px); } }
+@media (max-width: 620px) { #top { padding-bottom: calc(var(--rowh) + 18px); } }
 
 /* editor: this bike's own size in the row, on a vertical slider beside its cutout */
 .cutbox__stage { display: flex; gap: 8px; align-items: stretch; }
@@ -432,3 +430,14 @@ select.ed { width: auto; min-width: 8em; }
 .cutbox__bright:first-of-type { margin-top: 10px; }
 
 #tip small { display: block; margin-top: 0.35em; font: 200 0.78rem/1 var(--sans); letter-spacing: 0.16em; text-transform: uppercase; }
+
+/* ---------- the first screen is the whole page: header photo, logo and the row of bikes fill the window ---------- */
+:root { --rowh: calc(clamp(64px, 7vw, 124px) * var(--size, 1)); }
+@media (max-width: 620px) { :root { --rowh: calc(112px * var(--size, 1)); } }
+#top { min-height: 100vh; min-height: 100svh; margin-bottom: 0; }
+#bikes:empty { display: none; }
+#about { margin-top: 2.6rem; }
+/* while the header is on screen the corner pieces sit just above the row, so no bike passes under them */
+#pills, #plate { transition: bottom 0.25s ease; }
+body:not(.is-scrolled) #pills, body:not(.is-scrolled) #plate { bottom: calc(var(--rowh) + 14px); }
+.is-editing #top { min-height: 0; }

@@ -18,7 +18,8 @@
   "corner_plate": "on",
   "cutout_cleanup": "8",
   "cutout_edge": "40",
-  "row_bike_size": "100"
+  "row_bike_size": "100",
+  "row_speed": "30"
  },
  "bikes": [
   {

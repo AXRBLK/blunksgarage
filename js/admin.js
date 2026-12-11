@@ -12,7 +12,7 @@ const SETTINGS = [
   ['site_title', 'Site title'], ['location', 'Location line'], ['welcome_text', 'Welcome text (top right)'],
   ['filter_label', 'Filter label'], ['tags_label', 'Tags heading'], ['engine_types', 'Engine models (comma separated, in filter order)'],
   ['instagram_label', 'Instagram button text'], ['instagram_url', 'Instagram link'], ['clock_label', 'Clock label'],
-  ['timezone', 'Clock time zone'], ['logo_view', 'Logo view', LOGO_VIEWS], ['corner_plate', 'Number plate in the lower left corner', ['on', 'off']], ['row_bike_size', 'Size of the bikes in the header row, percent (100 = normal)'], ['cutout_cleanup', 'Cutout clean-up, 0 to 100 (higher removes more leftover background, and more black bike parts)'], ['cutout_edge', 'Cutout edge hardness, 0 to 127'], ['plate_number', 'Number on the plate'], ['footer_text', 'Footer line']
+  ['timezone', 'Clock time zone'], ['logo_view', 'Logo view', LOGO_VIEWS], ['corner_plate', 'Number plate in the lower left corner', ['on', 'off']], ['row_bike_size', 'Size of the bikes in the header row, percent (100 = normal)'], ['row_speed', 'Speed of the header row, pixels a second (30 = normal, 0 = still)'], ['cutout_cleanup', 'Cutout clean-up, 0 to 100 (higher removes more leftover background, and more black bike parts)'], ['cutout_edge', 'Cutout edge hardness, 0 to 127'], ['plate_number', 'Number on the plate'], ['footer_text', 'Footer line']
 ];
 
 /* ---------- talking to the sheet ---------- */

@@ -1,6 +1,6 @@
 import { API_URL } from './config.js';
 // Bumped with each change to the editor or cutout code, so browsers fetch the new files instead of a cached copy.
-export const BUILD = '20261210m';
+export const BUILD = '20261210n';
 import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -207,8 +207,10 @@ function parade() {
     .map((b, i) => ({ b, i })).sort((x, y) => yearOf(x.b) - yearOf(y.b) || y.i - x.i).map(x => x.b); // oldest at the left, so the newest leads
   // row_bike_size in Config: 100 is the normal height, 150 half as tall again; kept between 40 and 250
   const size = Math.min(250, Math.max(40, parseFloat(state.site.config.row_bike_size) || 100));
-  box.style.setProperty('--size', size / 100);
-  const key = riders.map(b => `${b.slug}:${cutSrc(b) ? b.cutout.id + (b.cutout.v || '') : ''}:${b.cutout_flip || ''}:${cutStyle(b)}:${b.name}`).join('|') + '@' + state.open + '@' + Math.round(innerWidth / 100) + '@' + size;
+  document.documentElement.style.setProperty('--size', size / 100);
+  // row_speed in Config: how fast the row rolls, in pixels a second. 30 unless set; 0 stands still; at most 200
+  const rs = parseFloat(state.site.config.row_speed), speed = Math.min(200, Math.max(0, isNaN(rs) ? 30 : rs));
+  const key = riders.map(b => `${b.slug}:${cutSrc(b) ? b.cutout.id + (b.cutout.v || '') : ''}:${b.cutout_flip || ''}:${cutStyle(b)}:${b.name}`).join('|') + '@' + state.open + '@' + Math.round(innerWidth / 100) + '@' + size + '@' + speed;
   if (key === paradeKey) return;
   const keep = parade.rolling ? box.scrollLeft : null; // a row already on screen keeps its place; a first row starts off the left edge
   paradeKey = key;
@@ -242,7 +244,7 @@ function parade() {
         if (box.scrollLeft <= 0) box.scrollLeft += one; else if (box.scrollLeft > wrap && pos <= wrap) box.scrollLeft -= one;
         pos = box.scrollLeft; return;
       }
-      const move = dt * 0.014; // one unhurried pace throughout, about 14 px a second, from the first bike in
+      const move = dt * speed / 1000; // one steady pace throughout, from the first bike in
       pos -= move; run += move;
       if (pos <= 0) pos += one;
       box.scrollLeft = pos;
