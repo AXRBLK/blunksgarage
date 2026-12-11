@@ -1,6 +1,6 @@
 import { API_URL } from './config.js';
 // Bumped with each change to the editor or cutout code, so browsers fetch the new files instead of a cached copy.
-export const BUILD = '20261210r';
+export const BUILD = '20261210s';
 import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -217,6 +217,15 @@ function parade() {
   const rs = parseFloat(state.site.config.row_speed), speed = Math.min(200, Math.max(0, isNaN(rs) ? 30 : rs));
   const key = riders.map(b => `${b.slug}:${cutSrc(b) ? b.cutout.id + (b.cutout.v || '') : ''}:${b.cutout_flip || ''}:${cutStyle(b)}:${b.name}`).join('|') + '@' + state.open + '@' + Math.round(innerWidth / 100) + '@' + size + '@' + speed;
   if (!riders.length) rowLoading(cutBusy || !liveDone); // nothing to show: keep "Building bikes" up only while something is still on its way
+  // bike_view in Config: ride (the rolling row along the bottom) or grid (a grid in the upper right)
+  const view = new URLSearchParams(location.search).get('view') || state.site.config.bike_view || 'ride';
+  document.body.dataset.view = view === 'grid' ? 'grid' : 'ride';
+  if (view === 'grid') {
+    cancelAnimationFrame(flow); parade.rolling = false; paradeKey = ''; box.hidden = true; box.innerHTML = '';
+    bikeGrid([...riders].reverse()); // newest first, reading left to right
+    return;
+  }
+  $('#grid').hidden = true; $('#grid').innerHTML = ''; gridKey = '';
   if (key === paradeKey) return;
   const keep = parade.rolling ? box.scrollLeft : null; // a row already on screen keeps its place; a first row starts off the left edge
   paradeKey = key;
@@ -283,7 +292,7 @@ function setTip(b) {
 }
 document.addEventListener('pointerover', e => {
   if (e.pointerType !== 'mouse') return;
-  const b = e.target.closest?.('.parade__bike') || null;
+  const b = e.target.closest?.('.parade__bike, .gridbike') || null;
   if (b !== tipFor) setTip(b);
 });
 // Phones and tablets have no hover: the label shows over whichever bike is passing the middle of the screen.
@@ -294,6 +303,20 @@ document.addEventListener('scroll', e => {
   const b = [...e.target.querySelectorAll('.parade__bike')].find(x => { const r = x.getBoundingClientRect(), c = r.left + r.width / 2; return Math.abs(c - mid) < r.width * 0.3; }) || null;
   if (b !== tipFor) setTip(b);
 }, true);
+
+/* ---------- the grid view: every bike in a grid in the upper right, growing on hover ---------- */
+let gridKey = '';
+function bikeGrid(bikes) {
+  const g = $('#grid');
+  const key = bikes.map(b => `${b.slug}:${b.cutout.id}${b.cutout.v || ''}:${b.cutout_flip || ''}:${cutStyle(b)}:${b.name}`).join('|') + '@' + state.open;
+  g.hidden = !bikes.length;
+  if (bikes.length) rowLoading(false);
+  if (key === gridKey) return;
+  gridKey = key;
+  g.style.setProperty('--cols', Math.min(4, Math.max(2, Math.ceil(Math.sqrt(bikes.length)))));
+  g.innerHTML = bikes.map(b => `<button type="button" class="gridbike${b.slug === state.open ? ' is-on' : ''}" data-open="${esc(b.slug)}" data-tip="${esc(b.name)}" data-line="${esc(modelLine(b))}" data-built="${esc(b.built || '')}" aria-label="${esc([b.name, modelLine(b)].filter(Boolean).join(', '))}" aria-expanded="${b.slug === state.open}">
+      <img src="${esc(cutSrc(b))}" alt="" draggable="false" style="${cutStyle(b)}"${/^(yes|true|1)$/i.test(b.cutout_flip || '') ? ' class="is-flipped"' : ''}></button>`).join('');
+}
 
 // drag the row with a mouse; a drag is not a click
 let drag = null;
