@@ -168,6 +168,8 @@ export function render() {
 export const cutData = {};
 /** A cutout's brightness setting (percent in the sheet, 100 = untouched) as a CSS number, kept within 0.4 to 2. */
 export const cutBright = b => { const n = parseFloat(b.cutout_brightness); return Math.min(2, Math.max(0.4, (n > 0 ? n : 100) / 100)); };
+/** A cutout's own size in the row (percent in the sheet, 100 = untouched) as a CSS number, kept within 0.6 to 1.35. */
+export const cutSize = b => { const n = parseFloat(b.cutout_size); return Math.min(1.35, Math.max(0.6, (n > 0 ? n : 100) / 100)); };
 export const cutSrc = b => (b.cutout && (cutData[b.cutout.id] || '')) || '';
 let cutAsked = '';
 async function loadCutouts() {
@@ -202,13 +204,13 @@ function parade() {
   // row_bike_size in Config: 100 is the normal height, 150 half as tall again; kept between 40 and 250
   const size = Math.min(250, Math.max(40, parseFloat(state.site.config.row_bike_size) || 100));
   box.style.setProperty('--size', size / 100);
-  const key = riders.map(b => `${b.slug}:${cutSrc(b) ? b.cutout.id + (b.cutout.v || '') : ''}:${b.cutout_flip || ''}:${b.cutout_brightness || ''}:${b.name}`).join('|') + '@' + state.open + '@' + Math.round(innerWidth / 100) + '@' + size;
+  const key = riders.map(b => `${b.slug}:${cutSrc(b) ? b.cutout.id + (b.cutout.v || '') : ''}:${b.cutout_flip || ''}:${b.cutout_brightness || ''}:${b.cutout_size || ''}:${b.name}`).join('|') + '@' + state.open + '@' + Math.round(innerWidth / 100) + '@' + size;
   if (key === paradeKey) return;
   const keep = parade.rolling ? box.scrollLeft : null; // a row already on screen keeps its place; a first row starts off the left edge
   paradeKey = key;
   cancelAnimationFrame(flow);
   const set = copy => riders.map(b => `<button type="button" class="parade__bike${b.slug === state.open ? ' is-on' : ''}" data-open="${esc(b.slug)}" data-tip="${esc(b.name)}" data-built="${esc(b.built || '')}" aria-label="${esc([b.name, b.built].filter(Boolean).join(', built '))}"${copy ? ' tabindex="-1" aria-hidden="true"' : ` aria-expanded="${b.slug === state.open}"`}">
-      <img src="${esc(cutSrc(b))}" alt="" draggable="false" style="--b:${cutBright(b)}"${/^(yes|true|1)$/i.test(b.cutout_flip || '') ? ' class="is-flipped"' : ''}></button>`).join('');
+      <img src="${esc(cutSrc(b))}" alt="" draggable="false" style="--b:${cutBright(b)};--s:${cutSize(b)}"${/^(yes|true|1)$/i.test(b.cutout_flip || '') ? ' class="is-flipped"' : ''}></button>`).join('');
   box.hidden = !riders.length;
   box.innerHTML = set(false);
   if (!riders.length) { parade.rolling = false; return; }

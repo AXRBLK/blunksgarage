@@ -342,8 +342,8 @@ select.ed { width: auto; min-width: 8em; }
 #parade::-webkit-scrollbar { display: none; }
 #parade:active { cursor: grabbing; }
 .parade__bike { flex: none; height: 100%; display: flex; align-items: flex-end; padding: 0; margin-left: 5vw; cursor: pointer; }
-.parade__bike img { display: block; height: 86%; width: auto; filter: brightness(var(--b, 1)) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25)); transition: height 0.18s ease, filter 0.18s; user-select: none; -webkit-user-drag: none; }
-.parade__bike:hover img, .parade__bike:focus-visible img { height: 100%; filter: brightness(calc(var(--b, 1) * 1.08)) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25)); }
+.parade__bike img { display: block; height: calc(74% * var(--s, 1)); width: auto; transform-origin: 50% 100%; filter: brightness(var(--b, 1)) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25)); transition: filter 0.18s; user-select: none; -webkit-user-drag: none; }
+.parade__bike:hover img, .parade__bike:focus-visible img { filter: brightness(calc(var(--b, 1) * 1.08)) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25)); }
 .parade__bike img.is-flipped, .cutbox__img img.is-flipped { scale: -1 1; }
 
 /* editor: cutout box and header photo */
@@ -364,7 +364,7 @@ select.ed { width: auto; min-width: 8em; }
 .bike-row.is-open { margin-top: 3rem; }
 .is-edit .rowclose { display: none; }
 #filters[hidden] { display: none; }
-.parade__bike.is-on img { height: 100%; filter: brightness(var(--b, 1)) drop-shadow(0 3px 3px rgba(0, 0, 0, 0.35)); }
+.parade__bike.is-on img { filter: brightness(var(--b, 1)) drop-shadow(0 3px 3px rgba(0, 0, 0, 0.35)); }
 
 /* loading banner between the third click and the editor */
 #adminload { position: fixed; inset: 0 0 auto 0; z-index: 95; padding: 13px var(--pad); border-bottom: 3px solid #111; color: #111; font: 700 14px var(--mark); letter-spacing: 0.06em; text-transform: uppercase;
@@ -411,3 +411,10 @@ select.ed { width: auto; min-width: 8em; }
 
 /* phones: keep the welcome line clear of the row of bikes */
 @media (max-width: 620px) { #top { padding-bottom: calc(112px * var(--size, 1) + 18px); } }
+
+/* editor: this bike's own size in the row, on a vertical slider beside its cutout */
+.cutbox__stage { display: flex; gap: 8px; align-items: stretch; }
+.cutbox__stage .cutbox__img { flex: 1; min-width: 0; min-height: 150px; display: flex; align-items: flex-end; justify-content: center; }
+.cutbox__stage .cutbox__img img { max-height: none; height: calc(96px * var(--s, 1)); width: auto; max-width: 100%; object-fit: contain; margin: 0; }
+.cutbox__size { display: flex; flex-direction: column; align-items: center; gap: 4px; font: 11px var(--mono); color: #555; }
+.cutbox__size input { writing-mode: vertical-lr; direction: rtl; width: 18px; height: 120px; accent-color: var(--navy); }
