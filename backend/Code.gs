@@ -300,24 +300,43 @@ function upload_(req) {
  */
 /** Instagram post: the caption from the post's public embed page (best effort; Instagram often refuses),
     and the date from the post code itself. The caption becomes the label. */
-function instagram_(code, out) {
+function instagram_(code, out, postHtml, slug) {
   out.icon = 'https://www.google.com/s2/favicons?sz=64&domain=instagram.com';
-  var caption = '';
+  var caption = '', pic = '', ua = { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15' };
   try {
-    var res = UrlFetchApp.fetch('https://www.instagram.com/p/' + code + '/embed/captioned/', { muteHttpExceptions: true, followRedirects: true, headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15' } });
+    var res = UrlFetchApp.fetch('https://www.instagram.com/p/' + code + '/embed/captioned/', { muteHttpExceptions: true, followRedirects: true, headers: ua });
     if (res.getResponseCode() === 200) {
       var html = res.getContentText();
       var m = html.match(/<div class="Caption">([\s\S]*?)<div class="CaptionComments/i);
       if (m) caption = decode_(m[1].replace(/<a[^>]*class="CaptionUsername"[^>]*>[\s\S]*?<\/a>/i, '').replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, ' '));
+      var im = html.match(/<img[^>]+class="[^"]*EmbeddedMediaImage[^"]*"[^>]*>/i);
+      if (im) { var src = im[0].match(/\ssrc="([^"]+)"/i); if (src) pic = decode_(src[1]); }
     }
   } catch (err) { /* no caption */ }
+  if (!pic && postHtml) { var og = postHtml.match(/<meta[^>]+property=["']og:image["'][^>]*content=["']([^"']+)["']/i) || postHtml.match(/<meta[^>]+content=["']([^"']+)["'][^>]*property=["']og:image["']/i); if (og) pic = decode_(og[1]); }
   if (!caption && out.title) { // og:title reads 'Name on Instagram: "caption"'
-    var t = out.title.match(/on Instagram:\s*["\u201c]?([\s\S]+?)["\u201d]?\s*$/i);
+    var t = out.title.match(/on Instagram:\s*["“]?([\s\S]+?)["”]?\s*$/i);
     if (t) caption = t[1];
   }
   caption = caption.replace(/\s+/g, ' ').trim();
-  if (caption) { out.title = caption.length > 120 ? caption.slice(0, 117).replace(/\s+\S*$/, '') + '\u2026' : caption; out.fetched = true; }
+  if (caption) { out.title = caption.length > 120 ? caption.slice(0, 117).replace(/\s+\S*$/, '') + '…' : caption; out.fetched = true; }
   else if (/^(Instagram|Login)/i.test(out.title)) out.title = '';
+  // Instagram's picture links expire within days, so a copy is kept in the bike's folder as "_note-<code>.jpg"
+  // (the leading _ keeps it out of the bike's gallery). The note's icon field then points at the copy.
+  if (pic && slug && /^https:\/\/[^\/]*(cdninstagram\.com|fbcdn\.net)\//i.test(pic)) {
+    try {
+      var r = UrlFetchApp.fetch(pic, { muteHttpExceptions: true, followRedirects: true, headers: ua });
+      var type = String(r.getHeaders()['Content-Type'] || r.getHeaders()['content-type'] || '');
+      if (r.getResponseCode() === 200 && /^image\//i.test(type)) {
+        var folder = folderFor_(imageFolders_(), slug), name = '_note-' + code + '.jpg';
+        var olds = folder.getFilesByName(name);
+        while (olds.hasNext()) olds.next().setTrashed(true);
+        var file = folder.createFile(r.getBlob().setName(name));
+        out.icon = 'https://lh3.googleusercontent.com/d/' + file.getId() + '=w240';
+        out.image = true;
+      }
+    } catch (err) { /* keep the Instagram icon */ }
+  }
 }
 
 function preview_(req) {
@@ -360,7 +379,7 @@ function preview_(req) {
     }
   }
   var code = url.match(/instagram\.com\/(?:[\w.]+\/)?(?:p|reel|reels|tv)\/([A-Za-z0-9_-]{6,})/i);
-  if (code) instagram_(code[1], out);
+  if (code) instagram_(code[1], out, html, String(req.slug || '').toLowerCase().replace(/[^a-z0-9-]/g, ''));
   out.title = out.title.replace(/\s+/g, ' ').trim().slice(0, 200);
   return out;
 }

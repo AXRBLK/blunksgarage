@@ -102,7 +102,7 @@ function linkList(b, f) {
   const L = LISTS[f], items = press(b[f]), adding = !items.length || (b.adding || {})[f];
   return `<div class="pressed${f === 'notes' ? ' pressed--notes' : ''}" data-list="${f}"><h3>${L.title}</h3>
     ${items.map((it, k) => { const g = pressGuess(it.url); return `<div class="pressed__item" data-k="${k}">
-      ${f === 'notes' ? NOTE_ICON : `<img class="press__ico" src="${esc(it.icon || g.icon)}" alt="" onerror="this.style.visibility='hidden'">`}
+      ${f === 'notes' ? (notePic(it) ? `<img class="note__thumb" src="${esc(notePic(it))}" alt="" onerror="this.outerHTML=NOTE_SVG">` : NOTE_ICON) : `<img class="press__ico" src="${esc(it.icon || g.icon)}" alt="" onerror="this.style.visibility='hidden'">`}
       <input class="ed" data-press="title" value="${esc(it.title)}" placeholder="${L.label}" aria-label="${L.label}">
       <input class="ed ed--date" type="date" data-press="date" value="${esc(it.date || g.date)}" aria-label="${L.date}">
       <input class="ed ed--url" type="url" data-press="url" value="${esc(it.url)}" placeholder="https://\u2026" aria-label="Link">
@@ -112,6 +112,9 @@ function linkList(b, f) {
       : `<button type="button" class="pressed__more" data-act="press-more" title="${L.more}" aria-label="${L.more}">+</button>`}
   </div>`;
 }
+/** A build note's picture: the copy kept in Drive (its icon field), not the Instagram favicon. */
+const notePic = it => (/^https:\/\/lh3\.googleusercontent\.com\/d\//.test(it.icon || '') ? it.icon : '');
+window.NOTE_SVG = NOTE_ICON;
 const listOf = el => el.closest('[data-list]')?.dataset.list || 'press';
 const twoStep = (act, label, title) => `<button type="button" data-act="${act}" data-confirm title="${esc(title)}">${label}</button>`;
 
@@ -512,7 +515,7 @@ async function lookUp(b, k, f = 'press') {
   busy = 'Looking up the link\u2026'; status();
   let note = 'Link details filled in. Edit the label or date if they are off.';
   try {
-    const d = await api('preview', { url });
+    const d = await api('preview', f === 'notes' ? { url, slug: b.slug } : { url });
     const items = press(b[f]), it = items[k];
     if (it && it.url === url) {
       if (d.title) it.title = d.title;
@@ -521,7 +524,7 @@ async function lookUp(b, k, f = 'press') {
       else if (d.date) it.date = d.date;
       if (d.icon) it.icon = d.icon;
       b[f] = pressText(items);
-      if (fromLink) note = d.title ? 'Instagram post: date taken from the link, caption filled in. Edit the label as needed.' : 'Instagram post: date taken from the link. Instagram would not share the caption, so type a label.';
+      if (fromLink) note = `Instagram post: date taken from the link${d.title ? ', caption filled in' : ''}${d.image ? ', picture saved to Drive' : ''}.${d.title ? '' : ' Instagram would not share the caption, so type a label.'}${d.image ? '' : ' No picture came through; the refresh button tries again.'}`;
       else if (!d.fetched) note = 'That site would not let the page be read, so the label and date come from the address. Edit them as needed.';
       else if (!d.date && !it.date) note = 'Found the title but no publish date. Add the date by hand if you know it.';
     }

@@ -1,6 +1,6 @@
 import { API_URL } from './config.js';
 // Bumped with each change to the editor or cutout code, so browsers fetch the new files instead of a cached copy.
-export const BUILD = '20261210y';
+export const BUILD = '20261210z';
 import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -415,11 +415,12 @@ function pressHtml(b) {
 
 const NOTE_ICON = '<svg class="press__ico note__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="13" height="18" rx="1.5"/><path d="M4 7H2.5M4 12H2.5M4 17H2.5M7.5 8h6M7.5 11.5h6M7.5 15h3.5"/><path d="m20.5 6.5-6 9-1 2.5 2.2-1.5 6-9z"/></svg>';
 /** Judd's build notes: Instagram posts about the build, oldest first, each the caption linking to the post. */
+window.NOTE_SVG = NOTE_ICON;
 function notesHtml(b, cfg) {
   const items = press(b.notes).filter(i => i.url || i.title).map(i => ({ ...i, date: i.date || pressGuess(i.url).date }))
     .sort((x, y) => (x.date || '9').localeCompare(y.date || '9'));
   if (!items.length) return '';
-  return `<div class="press notes"><h3>${esc(cfg.notes_label || 'Build notes')}</h3><ul>${items.map(i => `<li>${NOTE_ICON}
+  return `<div class="press notes"><h3>${NOTE_ICON}${esc(cfg.notes_label || 'Build notes')}</h3><ul>${items.map(i => `<li>${/^https:\/\/lh3\.googleusercontent\.com\/d\//.test(i.icon || '') ? `<a class="note__pic" href="${esc(i.url)}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img class="note__thumb" src="${esc(i.icon)}" alt="" loading="lazy" onerror="this.parentNode.classList.add('note__pic--none');this.outerHTML=window.NOTE_SVG||''"></a>` : `<span class="note__pic note__pic--none">${NOTE_ICON}</span>`}
       <span>${i.url ? `<a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title || 'Post on Instagram')}</a>` : esc(i.title)}
       <small class="mono">${esc([i.date && niceDate(i.date), 'Instagram'].filter(Boolean).join(' \u00b7 '))}</small></span></li>`).join('')}</ul></div>`;
 }
