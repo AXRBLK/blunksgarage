@@ -361,7 +361,7 @@ select.ed { width: auto; min-width: 8em; }
 #toast { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 90; padding: 9px 18px; background: #111; color: #fff; border-radius: 999px; font: 500 14px var(--sans); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
 
 /* ---------- the row of bikes along the bottom of the header ---------- */
-#parade { position: absolute; inset: auto 0 0 0; height: var(--rowh); display: flex; align-items: flex-end; overflow: hidden; cursor: grab; touch-action: pan-y; user-select: none; }
+#parade { position: absolute; inset: auto 0 0 0; width: 100%; margin: 0; padding: 0; height: var(--rowh); display: flex; align-items: flex-end; overflow: hidden; cursor: grab; touch-action: pan-y; user-select: none; }
 #parade::-webkit-scrollbar { display: none; }
 #parade:active { cursor: grabbing; }
 .parade__bike { flex: none; height: 100%; display: flex; align-items: flex-end; padding: 0; margin-left: 5vw; cursor: pointer; }
@@ -614,9 +614,8 @@ body[data-view="grid"] #rowload { left: 50%; bottom: 50%; transform: translateX(
 /* ---------- phones, ride view: an arrow beside the centred first bike, until they begin scrolling ---------- */
 #swipehint { display: none; }
 @media (max-width: 620px) {
-  body[data-view="ride"]:not(.is-swiped) #swipehint { display: block; position: absolute; z-index: 3; bottom: calc(var(--rowh) * 0.42); width: 40px; height: 16px; pointer-events: none;
-    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55)); animation: swipe-nudge 1.6s ease-in-out infinite; }
-  #swipehint svg { display: block; width: 100%; height: 100%; fill: none; stroke: var(--poster-face); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  @keyframes swipe-nudge { 50% { transform: translateX(6px); opacity: 0.65; } }
+  body[data-view="ride"].has-row:not(.is-swiped) #swipehint { display: block; position: absolute; z-index: 3; right: var(--pad); bottom: calc(var(--rowh) * 0.42); width: 34px; height: 16px; pointer-events: none;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55)); }
+  #swipehint svg { display: block; width: 100%; height: 100%; fill: none; stroke: var(--poster-face); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
   body[data-view="ride"]:not(.is-swiped) .rowchev { display: none !important; }
 }

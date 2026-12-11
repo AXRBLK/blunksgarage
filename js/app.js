@@ -1,7 +1,7 @@
-import { API_URL } from './config.js';
+import { API_URL } from './config.js?v=202612111448';
 // Bumped with each change to the editor or cutout code, so browsers fetch the new files instead of a cached copy.
-export const BUILD = '20261211j';
-import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js';
+export const BUILD = '202612111448';
+import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js?v=202612111448';
 
 const $ = (s, el = document) => el.querySelector(s);
 const CACHE_KEY = 'blunksgarage-site-v2';
@@ -182,7 +182,7 @@ export function render() {
 /* ---------- the ride along the bottom of the header ---------- */
 
 /** Cutout pictures by Drive file id, as data: addresses fetched from the API (Drive's image links lose the transparency). */
-export const cutData = {};
+export const cutData = (() => { try { return JSON.parse(localStorage.getItem('bg-cutouts') || '{}'); } catch { return {}; } })(); // kept between visits: phones get the bikes at once
 /** One of a cutout's look settings (brightness, contrast, saturation; percent in the sheet, 100 = untouched) as a CSS number. */
 export const cutAdj = (b, what) => { const n = parseFloat(b['cutout_' + what]); return Math.min(2, Math.max(0.4, (n > 0 ? n : 100) / 100)); };
 /** The inline style that carries a cutout's look and size to the stylesheet. */
@@ -193,7 +193,9 @@ export const cutSrc = b => (b.cutout && (cutData[b.cutout.id] || '')) || '';
 let cutAsked = '', cutBusy = false, liveDone = !API_URL; // liveDone: the sheet has answered, or there is no sheet to wait for
 /** "Building bikes..." at the left of the header, from page load until the first bike rides in. */
 const rowLoading = on => $('#rowload').classList.toggle('is-done', !on);
+const cutVer = (() => { try { return JSON.parse(localStorage.getItem('bg-cutouts-v') || '{}'); } catch { return {}; } })();
 async function loadCutouts() {
+  state.site.bikes.forEach(b => { const c = b.cutout; if (c && c.id && cutData[c.id] && String(cutVer[c.id] ?? '') !== String(c.v || '')) delete cutData[c.id]; }); // a cutout redone since it was kept
   const need = state.site.bikes.filter(b => b.cutout && b.cutout.id && !cutData[b.cutout.id]).map(b => b.cutout.id + ':' + (b.cutout.v || '')).join('|');
   if (!need || need === cutAsked || !API_URL) return;
   cutAsked = need;
@@ -201,6 +203,13 @@ async function loadCutouts() {
   try {
     const d = await getJson(API_URL + '?cutouts=1');
     Object.assign(cutData, d.cutouts || {});
+    try { // keep only the cutouts the site still uses
+      const ids = new Set(state.site.bikes.map(b => b.cutout && b.cutout.id).filter(Boolean)), keep = {};
+      Object.keys(cutData).forEach(k => { if (ids.has(k)) keep[k] = cutData[k]; });
+      state.site.bikes.forEach(b => { if (b.cutout && b.cutout.id) cutVer[b.cutout.id] = b.cutout.v || ''; });
+      localStorage.setItem('bg-cutouts', JSON.stringify(keep));
+      localStorage.setItem('bg-cutouts-v', JSON.stringify(cutVer));
+    } catch { /* storage full or off: fetched again next visit */ }
     parade();
     if (state.editing && state.adminRender) state.adminRender();
   } catch (err) { console.warn('Cutouts unavailable.', err); }
@@ -282,8 +291,7 @@ function parade() {
     if (keep == null && phone.matches) { // phones: start with the newest bike (the last of the second set) in the middle
       const lead = track.children[riders.length * 2 - 1] || track.children[riders.length - 1];
       parade.x = W / 2 - (lead.offsetLeft + lead.offsetWidth / 2);
-      const hint = $('#swipehint');
-      if (hint) hint.style.left = `${W / 2 + lead.offsetWidth / 2 + 6}px`;
+      document.body.classList.add('has-row'); // the swipe hint shows only once there are bikes to swipe
     }
     parade.target = null;
     const fit = () => { // keep x inside the loop, so the repeat is seamless whichever way it is pushed
