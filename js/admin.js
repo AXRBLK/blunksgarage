@@ -138,7 +138,7 @@ function bikeRow(b, i) {
       <p class="rowadded">${addedText(b)}</p></header>
     <div class="bike-row__text">
       <div class="meta meta--edit">
-        <span class="builtpick"><select class="ed" data-built-word aria-label="Built or restored"><option${builtOf(b).word === 'Built' ? ' selected' : ''}>Built</option><option${builtOf(b).word === 'Restored' ? ' selected' : ''}>Restored</option></select><input class="ed" data-built-year value="${esc(builtOf(b).year)}" placeholder="${builtOf(b).word === 'Restored' ? 'Year restored' : 'Year built'}" aria-label="Year"></span>
+        <span class="builtpick"><label class="switch"><span class="switch__side">Built</span><input type="checkbox" role="switch" data-built-word aria-label="Restored rather than built"${builtOf(b).word === 'Restored' ? ' checked' : ''}><span class="switch__track" aria-hidden="true"></span><span class="switch__side">Restored</span></label><input class="ed" data-built-year value="${esc(builtOf(b).year)}" placeholder="${builtOf(b).word === 'Restored' ? 'Year restored' : 'Year built'}" aria-label="Year"></span>
         <label>Weight ${field('weight', b.weight, 'Weight')}</label>
         <div class="chips"><span class="chips__label">Colors</span>${colorChips}<span class="chipadd"><input type="color" value="#2f6fb3" aria-label="Pick a color"><input type="text" placeholder="Color name" aria-label="Color name" data-color-name list="all-colors" autocomplete="off"><button type="button" data-act="color-add">Add</button></span>
           ${(() => { const mine = colors(b.colors).map(c => c.name.toLowerCase()), picks = knownColors().filter(c => !mine.includes(c.name.toLowerCase())).slice(0, 12);
@@ -325,7 +325,7 @@ document.addEventListener('input', e => {
   }
   else if (t.dataset.press) { const b = bikeOf(t), items = press(b.press); items[+t.closest('[data-k]').dataset.k][t.dataset.press] = t.value.trim(); b.press = pressText(items); touch(); }
   else if (('builtWord' in t.dataset || 'builtYear' in t.dataset) && bikeOf(t)) {
-    const box = t.closest('.builtpick'), word = box.querySelector('[data-built-word]').value, yr = box.querySelector('[data-built-year]').value.trim();
+    const box = t.closest('.builtpick'), word = box.querySelector('[data-built-word]').checked ? 'Restored' : 'Built', yr = box.querySelector('[data-built-year]').value.trim();
     box.querySelector('[data-built-year]').placeholder = word === 'Restored' ? 'Year restored' : 'Year built';
     bikeOf(t).built = word === 'Restored' ? `Restored ${yr}`.trim() : yr; touch();
   }

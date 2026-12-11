@@ -248,7 +248,15 @@ select.ed { width: auto; min-width: 8em; }
 .meta--edit > label .ed, .richrow .ed { font-weight: 400; }
 .meta--edit > label input.ed { max-width: 14em; }
 .builtpick { display: flex; align-items: center; gap: 8px; }
-.builtpick select.ed { width: auto; font-weight: 600; padding-right: 4px; }
+.builtpick .switch { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; user-select: none; }
+.switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.switch__track { position: relative; width: 34px; height: 18px; border-radius: 9px; background: #1d1d2b; transition: background 0.15s; flex: none; }
+.switch__track::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+.switch input:checked + .switch__track { background: #b3261e; }
+.switch input:checked + .switch__track::after { transform: translateX(16px); }
+.switch input:focus-visible + .switch__track { outline: 2px solid #5577d6; outline-offset: 2px; }
+.switch__side { opacity: 1; transition: opacity 0.15s; }
+.switch:has(input:checked) .switch__side:first-child, .switch:has(input:not(:checked)) .switch__side:last-child { opacity: 0.35; }
 .builtpick input.ed { max-width: 10em; }
 .richrow > span, .chips__label { width: 3.6em; flex: none; font-weight: 600; }
 .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }

@@ -47,7 +47,7 @@ Everything lives in the **Blunk's Garage** folder in Google Drive (ab@xerophytel
 | `name` | The nickname, shown large and italic |
 | `year`, `brand`, `model` | Shown together on the line below the nickname |
 | `engine` | Engine model. Drives the **Show** filter, in the order of `engine_types` in Config |
-| `built` | A year (shown as "Built 1994") or `Restored` and a year (shown as "Restored 1994", and "Restored in" on the hover label). The editor has a Built / Restored picker beside the year. Leave blank to hide the line |
+| `built` | A year (shown as "Built 1994") or `Restored` and a year (shown as "Restored 1994", and "Restored in" on the hover label). The editor has a Built / Restored switch beside the year. Leave blank to hide the line |
 | `weight` | Shown as written. Leave blank to hide the line |
 | `colors` | Comma separated, each a name and a hex code: `Gulf blue #6bb7e0, Orange #f26b1d` |
 | `press` | One article per line: `Title \| https://url \| 2021-11-30 \| https://icon-url`. Only the title and link are required |
