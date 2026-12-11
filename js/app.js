@@ -1,7 +1,7 @@
-import { API_URL } from './config.js?v=202612111624';
+import { API_URL } from './config.js?v=202612111625';
 // Bumped with each change to the editor or cutout code, so browsers fetch the new files instead of a cached copy.
-export const BUILD = '202612111624';
-import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js?v=202612111624';
+export const BUILD = '202612111625';
+import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js?v=202612111625';
 
 const $ = (s, el = document) => el.querySelector(s);
 const CACHE_KEY = 'blunksgarage-site-v2';
@@ -345,10 +345,20 @@ function setTip(b) {
   if (!b) { $('#tip').hidden = true; return; }
   $('#tip').innerHTML = `<i>\u2018${esc(b.dataset.tip)}\u2019</i>${b.dataset.line ? `<span>${esc(b.dataset.line)}</span>` : ''}${b.dataset.built ? `<small>${b.dataset.builtWord === 'Restored' ? 'Restored' : 'Built'} in ${esc(b.dataset.built)}</small>` : ''}`;
   $('#tip').hidden = false;
+  $('#tip').classList.toggle('is-tappable', b.classList.contains('gridbike'));
   placeTip();
 }
+// grid: tapping the label opens that bike, the same as a second tap on the bike
+$('#tip').addEventListener('click', e => {
+  if (!tipFor || !tipFor.classList.contains('gridbike')) return;
+  e.stopPropagation();
+  const bike = tipFor;
+  if (!bike.classList.contains('is-picked')) { bike.classList.add('is-picked'); $('#grid').classList.add('has-pick'); } // desktop: treat as already picked
+  bike.click();
+});
 document.addEventListener('pointerover', e => {
   if (e.pointerType !== 'mouse') return;
+  if (e.target.closest?.('#tip.is-tappable')) return; // moving onto a grid label keeps it up, so it can be clicked
   const b = e.target.closest?.('.parade__bike, .gridbike') || null;
   parade.over = !!b && b.classList.contains('parade__bike'); // the row waits only while the pointer is on a bike, and rolls on the moment it leaves
   if (b !== tipFor) setTip(b);
