@@ -643,3 +643,6 @@ body[data-view="grid"] #rowload { left: 50%; bottom: 50%; transform: translateX(
 #adminbar .adminbar__icon { display: inline-grid; place-items: center; width: 40px; padding: 0; }
 #adminbar .adminbar__icon svg { width: 22px; height: 22px; fill: #fff; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .settings { scroll-margin-top: 90px; }
+
+.parade__bike.is-ahead { visibility: hidden; }
+@media (max-width: 620px) { .rowchev--l { display: none !important; } }

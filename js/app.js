@@ -1,7 +1,7 @@
-import { API_URL } from './config.js?v=202612111614';
+import { API_URL } from './config.js?v=202612111620';
 // Bumped with each change to the editor or cutout code, so browsers fetch the new files instead of a cached copy.
-export const BUILD = '202612111614';
-import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js?v=202612111614';
+export const BUILD = '202612111620';
+import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js?v=202612111620';
 
 const $ = (s, el = document) => el.querySelector(s);
 const CACHE_KEY = 'blunksgarage-site-v2';
@@ -291,8 +291,9 @@ function parade() {
     let led = keep != null || phone.matches; // true once the row has filled the header and is looping
     parade.x = keep != null ? keep : -full;
     if (keep == null && phone.matches) { // phones: start with the newest bike (the last of the second set) in the middle
-      const lead = track.children[riders.length * 2 - 1] || track.children[riders.length - 1];
+      const li = track.children[riders.length * 2 - 1] ? riders.length * 2 - 1 : riders.length - 1, lead = track.children[li];
       parade.x = W / 2 - (lead.offsetLeft + lead.offsetWidth / 2);
+      [...track.children].slice(li + 1).forEach(el => el.classList.add('is-ahead')); // nothing shows ahead of the newest bike to start with
       document.body.classList.add('has-row'); // the swipe hint shows only once there are bikes to swipe
     }
     parade.target = null;
@@ -301,7 +302,7 @@ function parade() {
       if (led) { while (parade.x > 0) parade.x -= one; while (parade.x < W - full) parade.x += one; }
       else if (parade.x < -full) parade.x = -full;
     };
-    parade.nudge = dx => { beganScrolling(); parade.x += dx; fit(); track.style.transform = `translate3d(${parade.x}px,0,0)`; };
+    parade.nudge = dx => { if (phone.matches) dx = Math.max(0, dx); /* phones: the row only moves the way the bikes face */ beganScrolling(); parade.x += dx; fit(); track.style.transform = `translate3d(${parade.x}px,0,0)`; };
     parade.rolling = true;
     rowLoading(false);
     let last = 0;
@@ -315,7 +316,9 @@ function parade() {
       const before = parade.x; fit();
       if (parade.target != null) parade.target += parade.x - before;
       track.style.transform = `translate3d(${parade.x}px,0,0)`;
-      if (noHover.matches && !state.editing) centerTip(box);
+      const ahead = track.querySelector('.is-ahead');
+      if (ahead && ahead.getBoundingClientRect().left > W) track.querySelectorAll('.is-ahead').forEach(el => el.classList.remove('is-ahead')); // gone off the right: safe to show
+      if (noHover.matches && !state.editing) { if (state.open && phone.matches) { if (tipFor) setTip(null); } else centerTip(box); } // phones: no label once a bike is open
     };
     flow = requestAnimationFrame(step);
   };
@@ -466,7 +469,8 @@ document.addEventListener('click', e => {
   const c = e.target.closest('.rowchev');
   if (!c || parade.x == null) return;
   hold();
-  parade.target = (parade.target ?? parade.x) - +c.dataset.row * $('#parade').clientWidth * 0.7;
+  beganScrolling();
+  parade.target = (parade.target ?? parade.x) + (phone.matches ? 1 : -c.dataset.row) * $('#parade').clientWidth * 0.7; // phones: only the right chevron, and it moves the row along the way the bikes face
 });
 
 function pills(cfg) {
