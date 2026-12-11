@@ -94,6 +94,12 @@ const FMT = `<div class="rte__bar" aria-label="Text formatting"><button type="bu
 const richBox = (f, html, ph, inline, attr = 'data-rich') => `<div class="rte${inline ? ' rte--inline' : ''}">${FMT}<div class="ed ed--rich" contenteditable="true" ${attr}="${f}"${inline ? ' data-inline' : ''} data-ph="${esc(ph)}" role="textbox" aria-label="${esc(ph)}">${html}</div></div>`;
 const twoStep = (act, label, title) => `<button type="button" data-act="${act}" data-confirm title="${esc(title)}">${label}</button>`;
 
+/** "Added Dec 10, 2026, 8:55 PM" from the bike's added stamp, in the reader's own time zone. */
+function addedText(b) {
+  const t = Date.parse(b.added || '');
+  return isNaN(t) ? 'Added: not recorded' : `Added ${new Date(t).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}`;
+}
+
 function engineTypes() {
   const out = list(draft.config.engine_types);
   draft.bikes.forEach(b => { const e = engineOf(b); if (e && !out.some(o => same(o, e))) out.push(e); });
@@ -121,7 +127,8 @@ function bikeRow(b, i) {
       <label class="lbl">Engine model <input class="ed ed--mono" data-f="engine" data-engine-pick value="${esc(engineOf(b))}" list="all-engines" placeholder="Type to search" aria-label="Engine model" autocomplete="off"></label>
       <div class="rowbtns"><button type="button" data-act="up" title="Move up"${i ? '' : ' disabled'}>&uarr;</button><button type="button" data-act="down" title="Move down"${i < draft.bikes.length - 1 ? '' : ' disabled'}>&darr;</button>
       <button type="button" data-act="hide">${b.visible === false ? 'Show on site' : 'Hide'}</button>${twoStep('del', 'Delete', 'Delete this bike')}</div>
-      ${b.visible === false ? '<p class="rownote">Hidden from the site</p>' : ''}</header>
+      ${b.visible === false ? '<p class="rownote">Hidden from the site</p>' : ''}
+      <p class="rowadded">${addedText(b)}</p></header>
     <div class="bike-row__text">
       <div class="meta meta--edit">
         <label>Built ${field('built', b.built, 'Year built')}</label>
@@ -164,7 +171,8 @@ function paint() {
   const allTags = [...new Set(draft.bikes.flatMap(b => list(b.tags)))];
   $('#bikes').innerHTML = `<datalist id="all-tags">${allTags.map(t => `<option value="${esc(t)}">`).join('')}</datalist><datalist id="all-engines">${engineTypes().map(t => `<option value="${esc(t)}">`).join('')}</datalist><datalist id="all-brands">${[...new Set(draft.bikes.map(b => b.brand).filter(Boolean))].map(t => `<option value="${esc(t)}">`).join('')}</datalist>
     <div class="adders"><form class="addbike"><input class="ed" name="name" placeholder="Name of the new bike" aria-label="Name of the new bike" required><button type="submit">+ Add bike</button></form>
-      <form class="importbike"><input class="ed" name="url" type="url" placeholder="Or paste one of your Bring a Trailer listing links" aria-label="Bring a Trailer listing link" data-bat required><button type="submit">Import listing</button></form></div>
+      <form class="importbike"><input class="ed" name="url" type="url" placeholder="Or paste one of your Bring a Trailer listing links" aria-label="Bring a Trailer listing link" data-bat required><button type="submit">Import listing</button></form>
+      <label class="sorter">Sort the list <select class="ed" data-sort aria-label="Sort the list of bikes"><option value="">As arranged</option><option value="added-desc">Newest added first</option><option value="added-asc">Oldest added first</option><option value="built-desc">Newest built first</option><option value="built-asc">Oldest built first</option></select></label></div>
     ${draft.bikes.map(bikeRow).join('')}`;
 
   const about = $('#about');
@@ -312,6 +320,13 @@ document.addEventListener('change', e => {
     if (v && !known) draft.config.engine_types = [...list(draft.config.engine_types), v].join(', ');
     bikeOf(t).engine = known || v; touch(); render();
   }
+  if ('sort' in t.dataset && t.value) {
+    // re-arranges the editor's list (and the sheet's row order once saved); the header row keeps its own order by build year
+    const [by, dir] = t.value.split('-'), sign = dir === 'desc' ? -1 : 1;
+    const val = b => (by === 'added' ? Date.parse(b.added || '') || 0 : parseInt(b.built, 10) || parseInt(b.year, 10) || 0);
+    draft.bikes = draft.bikes.map((b, i) => ({ b, i })).sort((x, y) => sign * (val(x.b) - val(y.b)) || x.i - y.i).map(x => x.b);
+    touch(); render();
+  }
   if (t.dataset.cfg === 'engine_types') render();
   if ('pressAdd' in t.dataset && t.value.trim()) addPress(t); // typed rather than pasted: looked up on leaving the field
   if (t.dataset.press === 'url' && t.value.trim()) lookUp(bikeOf(t), +t.closest('[data-k]').dataset.k);
@@ -355,7 +370,7 @@ document.addEventListener('submit', e => {
   if (!name) return;
   let slug = slugify(name), n = 2;
   while (draft.bikes.some(b => b.slug === slug)) slug = `${slugify(name)}-${n++}`;
-  draft.bikes.unshift({ slug, name, cutout: null, cutout_flip: '', cutout_brightness: '', cutout_size: '', year: '', brand: '', model: '', engine: '', built: '', weight: '', colors: '', press: '', shows: '', tags: '', description: '', visible: true, images: [] });
+  draft.bikes.unshift({ slug, name, added: new Date().toISOString(), cutout: null, cutout_flip: '', cutout_brightness: '', cutout_size: '', year: '', brand: '', model: '', engine: '', built: '', weight: '', colors: '', press: '', shows: '', tags: '', description: '', visible: true, images: [] });
   touch(); render();
   $(`[data-slug="${slug}"]`)?.scrollIntoView({ block: 'center' });
 });
@@ -467,7 +482,7 @@ async function importListing(box) {
     // pick the engine model from the list when the listing's model matches one, ignoring spaces: "R1150GS" = "R1150 GS"
     const flat = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
     const engine = list(draft.config.engine_types).find(t => flat(t) === flat(d.model)) || '';
-    const bike = { slug, name: d.name, cutout: null, cutout_flip: '', cutout_brightness: '', cutout_size: '', cutout_brightness: '', cutout_size: '', year: d.year, brand: d.brand, model: d.model, engine, built: '', weight: '', colors: '',
+    const bike = { slug, name: d.name, added: new Date().toISOString(), cutout: null, cutout_flip: '', cutout_brightness: '', cutout_size: '', cutout_brightness: '', cutout_size: '', year: d.year, brand: d.brand, model: d.model, engine, built: '', weight: '', colors: '',
       press: pressText([d.press]), shows: '', tags: '', description: d.description, visible: true, images: [] };
     draft.bikes.unshift(bike);
     box.value = '';

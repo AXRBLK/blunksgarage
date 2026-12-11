@@ -209,7 +209,7 @@ function parade() {
   const keep = parade.rolling ? box.scrollLeft : null; // a row already on screen keeps its place; a first row starts off the left edge
   paradeKey = key;
   cancelAnimationFrame(flow);
-  const set = copy => riders.map(b => `<button type="button" class="parade__bike${b.slug === state.open ? ' is-on' : ''}" data-open="${esc(b.slug)}" data-tip="${esc(b.name)}" data-built="${esc(b.built || '')}" aria-label="${esc([b.name, b.built].filter(Boolean).join(', built '))}"${copy ? ' tabindex="-1" aria-hidden="true"' : ` aria-expanded="${b.slug === state.open}"`}">
+  const set = copy => riders.map(b => `<button type="button" class="parade__bike${b.slug === state.open ? ' is-on' : ''}" data-open="${esc(b.slug)}" data-tip="${esc(b.name)}" data-line="${esc(modelLine(b))}" aria-label="${esc([b.name, modelLine(b)].filter(Boolean).join(', '))}"${copy ? ' tabindex="-1" aria-hidden="true"' : ` aria-expanded="${b.slug === state.open}"`}">
       <img src="${esc(cutSrc(b))}" alt="" draggable="false" style="--b:${cutBright(b)};--s:${cutSize(b)}"${/^(yes|true|1)$/i.test(b.cutout_flip || '') ? ' class="is-flipped"' : ''}></button>`).join('');
   box.hidden = !riders.length;
   box.innerHTML = set(false);
@@ -250,7 +250,7 @@ function parade() {
   if (!imgs.length) lay(); else { let left = imgs.length; imgs.forEach(i => { i.onload = i.onerror = () => { if (!--left && key === paradeKey) lay(); }; }); }
 }
 
-// hovering a bike in the row shows its name and the year it was built, in a label that stays over it as it rolls
+// hovering a bike in the row shows its name in quotes over its year, make and model, in a label that stays over it as it rolls
 let tipFor = null, tipLoop = 0;
 function placeTip() {
   const tip = $('#tip');
@@ -266,7 +266,7 @@ document.addEventListener('pointerover', e => {
   cancelAnimationFrame(tipLoop);
   tipFor = b || null;
   if (!b) { $('#tip').hidden = true; return; }
-  $('#tip').innerHTML = `<i>${esc(b.dataset.tip)}</i>${b.dataset.built ? `<span>${esc(b.dataset.built)}</span>` : ''}`;
+  $('#tip').innerHTML = `<i>\u2018${esc(b.dataset.tip)}\u2019</i>${b.dataset.line ? `<span>${esc(b.dataset.line)}</span>` : ''}`;
   $('#tip').hidden = false;
   placeTip();
 });
