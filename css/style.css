@@ -528,3 +528,9 @@ body[data-buttons="enamel"] #tip { background: #2c4fa8; color: var(--poster-face
 .colorpicks__label { font-size: 11.5px; color: #777; margin-right: 2px; }
 .is-edit .colorpick { display: inline-flex; align-items: center; gap: 2px; padding: 2px 9px 2px 6px; border: 1px dashed #b9b9b9; border-radius: 999px; font: 0.82rem var(--mono); background: #fff; }
 .is-edit .colorpick:hover { border-style: solid; border-color: var(--navy); }
+
+/* editor: eraser for a cutout */
+.eraser__view { position: relative; padding: 10px; border-radius: 3px; background: repeating-conic-gradient(#ececec 0 25%, #fff 0 50%) 0 0 / 16px 16px; overflow: hidden; }
+.eraser__canvas { display: block; width: 100%; height: auto; max-height: 260px; object-fit: contain; cursor: none; touch-action: none; }
+.eraser__ring { display: none; position: absolute; pointer-events: none; transform: translate(-50%, -50%); border: 1.5px solid #b3261e; border-radius: 50%; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.8); }
+.eraser + .cutbox__new { display: none; }

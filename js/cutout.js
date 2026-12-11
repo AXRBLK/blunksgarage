@@ -100,6 +100,21 @@ function refine(src, cut, bgMatch = 8, edge = 40) {
  * @returns {Promise<{mime:string, data:string}>} a small transparent image as base64: WebP where the browser can
  * write it (about 50 KB), PNG otherwise. It only ever shows about 100 px tall, and the site loads every bike's at once.
  */
+/** Trims, shrinks and encodes a finished cutout: WebP where the browser can write it, PNG otherwise. */
+export function finish(c) {
+  const done = toCanvas(trim(c), 560);
+  if (done.width < 40 || done.height < 20) throw new Error('No motorcycle could be picked out of that photo.');
+  let url = done.toDataURL('image/webp', 0.86);
+  if (!url.startsWith('data:image/webp')) url = toCanvas(done, 440).toDataURL('image/png'); // Safari cannot write WebP
+  return { mime: url.slice(5, url.indexOf(';')), data: url.split(',')[1] };
+}
+
+/** A cutout image (data: address) as a canvas the editor's eraser can paint on. */
+export async function toEditable(src) {
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('The cutout could not be opened for erasing.')); i.src = src; });
+  return toCanvas(img, 1400);
+}
+
 export async function cutOut(blob, onProgress = () => {}, { cleanup = 8, edge = 40 } = {}) {
   const small = toCanvas(await loadImage(blob), 1280);
   libPromise = libPromise || import(LIB);
@@ -112,9 +127,5 @@ export async function cutOut(blob, onProgress = () => {}, { cleanup = 8, edge = 
   const run = async () => { try { return await removeBackground(src, { progress, model: 'isnet', proxyToWorker: true }); } catch { return removeBackground(src, { progress, model: 'isnet' }); } };
   const out = await Promise.race([run(), new Promise((_, rej) => setTimeout(() => rej(new Error('The cutout took too long. Try again, or try a smaller photo.')), 180000))]);
   const cut = toCanvas(await loadImage(out), 1280);
-  const done = toCanvas(trim(level(refine(small, cut, cleanup, edge))), 560);
-  if (done.width < 40 || done.height < 20) throw new Error('No motorcycle could be picked out of that photo.');
-  let url = done.toDataURL('image/webp', 0.86);
-  if (!url.startsWith('data:image/webp')) url = toCanvas(done, 440).toDataURL('image/png'); // Safari cannot write WebP
-  return { mime: url.slice(5, url.indexOf(';')), data: url.split(',')[1] };
+  return finish(level(refine(small, cut, cleanup, edge)));
 }

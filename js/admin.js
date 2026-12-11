@@ -163,13 +163,13 @@ function bikeRow(b, i) {
     <div class="bike-row__photos">
       <div class="thumbs thumbs--edit">${photoTiles(b.images || [], b.slug)}</div>
       <div class="cutbox"><h3>Header ride</h3>
-        ${b.cutout ? `<div class="cutbox__stage"><div class="cutbox__img">${cutSrc(b) ? `<img src="${esc(cutSrc(b))}" alt="Cutout of ${esc(b.name)}" style="${cutStyle(b)}"${/^(yes|true|1)$/i.test(b.cutout_flip || '') ? ' class="is-flipped"' : ''}>` : '<span class="cutbox__wait">Loading the cutout\u2026</span>'}</div>
+        ${erase && erase.slug === b.slug ? eraserHtml() : b.cutout ? `<div class="cutbox__stage"><div class="cutbox__img">${cutSrc(b) ? `<img src="${esc(cutSrc(b))}" alt="Cutout of ${esc(b.name)}" style="${cutStyle(b)}"${/^(yes|true|1)$/i.test(b.cutout_flip || '') ? ' class="is-flipped"' : ''}>` : '<span class="cutbox__wait">Loading the cutout\u2026</span>'}</div>
             <label class="cutbox__size" title="Size of this bike in the header row"><input type="range" min="60" max="135" step="5" value="${Math.round(cutSize(b) * 100)}" data-cut-size aria-label="Size of this bike in the header row"><output>${Math.round(cutSize(b) * 100)}%</output></label></div>
           ${[['brightness', 'Brightness'], ['contrast', 'Contrast'], ['saturation', 'Saturation']].map(([k, label]) => `<label class="cutbox__bright">${label} <input type="range" min="50" max="170" step="5" value="${Math.round(cutAdj(b, k) * 100)}" data-cut-adj="${k}" aria-label="Cutout ${k}"><output>${Math.round(cutAdj(b, k) * 100)}%</output></label>`).join('')}
           <p class="cutbox__note">It faces right in the header. If it is pointing backwards, flip it.</p>
-          <div class="rowbtns"><button type="button" data-act="cut-flip">Flip</button>${twoStep('cut-del', 'Remove', 'Remove the cutout')}</div>`
+          <div class="rowbtns"><button type="button" data-act="cut-flip">Flip</button><button type="button" data-act="cut-erase" title="Paint out parts of the cutout, such as the side stand"${cutSrc(b) ? '' : ' disabled'}>Erase</button>${twoStep('cut-del', 'Remove', 'Remove the cutout')}</div>`
         : '<p class="cutbox__note">No cutout yet. Press &#9986; on a side-on photo above, or use a new photo:</p>'}
-        <label class="cutbox__new"><input type="file" accept="image/*" data-cut-new hidden><span>&#9986; ${b.cutout ? 'Replace with' : 'Cut out'} a new photo</span></label>
+        ${erase && erase.slug === b.slug ? '' : `<label class="cutbox__new"><input type="file" accept="image/*" data-cut-new hidden><span>&#9986; ${b.cutout ? 'Replace with' : 'Cut out'} a new photo</span></label>`}
       </div>
     </div>
   </article>`;
@@ -195,6 +195,7 @@ function paint() {
       ? `<select class="ed" data-cfg="${k}">${opts.map(o => `<option${o === (cfg[k] || opts[0]) ? ' selected' : ''}>${o}</option>`).join('')}</select>`
       : `<input class="ed" data-cfg="${k}" value="${esc(cfg[k])}">`}</label>`).join('')}
       <label class="settings__file">Header photo<span><input type="file" accept="image/*" data-header-new hidden><b>Replace the header photo\u2026</b></span></label></div></details>`;
+  mountEraser();
   bar();
 }
 
@@ -307,6 +308,7 @@ document.addEventListener('input', e => {
     const known = knownColors().find(c => same(c.name, t.value.trim()));
     if (known && known.hex) t.parentElement.querySelector('input[type=color]').value = known.hex.length === 4 ? '#' + [...known.hex.slice(1)].map(x => x + x).join('') : known.hex.slice(0, 7);
   }
+  else if ('eraseBrush' in t.dataset && erase) { erase.brush = +t.value; t.nextElementSibling.textContent = t.value; }
   else if (t.dataset.rich || t.dataset.cfgrich) syncRich(t);
   else if ('cutSize' in t.dataset) { // this bike's own size against the others; the preview follows the slider
     const b = bikeOf(t); b.cutout_size = t.value === '100' ? '' : t.value;
@@ -418,6 +420,10 @@ document.addEventListener('click', e => {
   else if (act === 'img-cut') { const im = imgs[k]; cut(b, async () => { const d = await api('imageData', { id: im.id }); return new Blob([Uint8Array.from(atob(d.data), c => c.charCodeAt(0))], { type: d.mime }); }); return; }
   else if (act === 'cut-flip') b.cutout_flip = /^(yes|true|1)$/i.test(b.cutout_flip || '') ? '' : 'yes';
   else if (act === 'cut-del') { removeCutout(b); return; }
+  else if (act === 'cut-erase') { startErase(b); return; }
+  else if (act === 'erase-undo') { eraseUndo(); return; }
+  else if (act === 'erase-save') { eraseSave(b); return; }
+  else if (act === 'erase-cancel') { erase = null; render(); return; }
   else if (act === 'press-more') { b.addingPress = true; render(); $(`[data-slug="${b.slug}"] [data-press-add]`)?.focus(); return; }
   else if (act === 'press-refresh') { lookUp(b, +btn.closest('[data-k]').dataset.k); return; }
   else if (act === 'press-del') b.press = pressText(press(b.press).filter((x, n) => n !== +btn.closest('[data-k]').dataset.k));
@@ -516,6 +522,82 @@ async function importListing(box) {
     $(`[data-slug="${slug}"]`)?.scrollIntoView({ block: 'start' });
     status(`Imported with ${bike.images.length} photo${bike.images.length === 1 ? '' : 's'}${failed ? ` (${failed} could not be copied)` : ''}. Check the details, then Save and close.`);
   } catch (err) { busy = ''; render(); status(`Import stopped: ${err.message}`); }
+}
+
+/* ---------- eraser: paint parts out of a cutout, then save it as the new cutout ---------- */
+
+let erase = null; // { slug, canvas, history: [ImageData], brush }
+
+async function startErase(b) {
+  if (busy || !cutSrc(b)) return;
+  try {
+    const { toEditable } = await import(`./cutout.js?v=${BUILD}`);
+    const canvas = await toEditable(cutSrc(b));
+    canvas.className = 'eraser__canvas';
+    const ctx = canvas.getContext('2d');
+    let last = null;
+    const at = e => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * canvas.width / r.width, y: (e.clientY - r.top) * canvas.height / r.height }; };
+    const stroke = (p, q) => {
+      ctx.save(); ctx.globalCompositeOperation = 'destination-out';
+      ctx.lineWidth = Math.max(2, canvas.width * erase.brush / 100); ctx.lineCap = ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke(); ctx.restore();
+    };
+    canvas.addEventListener('pointerdown', e => {
+      if (!erase) return;
+      erase.history.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+      if (erase.history.length > 25) erase.history.shift();
+      canvas.setPointerCapture(e.pointerId);
+      last = at(e); stroke(last, last);
+      e.preventDefault();
+    });
+    canvas.addEventListener('pointermove', e => {
+      const p = at(e), ring = canvas.parentElement?.querySelector('.eraser__ring');
+      if (ring && erase) { const r = canvas.getBoundingClientRect(), size = r.width * erase.brush / 100; Object.assign(ring.style, { width: `${size}px`, height: `${size}px`, left: `${e.clientX - r.left}px`, top: `${e.clientY - r.top}px`, display: 'block' }); }
+      if (last) { stroke(last, p); last = p; }
+    });
+    canvas.addEventListener('pointerleave', () => { const ring = canvas.parentElement?.querySelector('.eraser__ring'); if (ring) ring.style.display = 'none'; });
+    const end = () => { if (!last) return; last = null; const u = $('[data-act="erase-undo"]'); if (u) u.disabled = !erase?.history.length; };
+    canvas.addEventListener('pointerup', end);
+    canvas.addEventListener('pointercancel', end);
+    erase = { slug: b.slug, canvas, history: [], brush: erase?.brush || 3 };
+    render();
+    status('Paint over what should go, such as the side stand. Undo steps back; Save cutout keeps it.');
+  } catch (err) { status(`Eraser not opened: ${err.message}`); }
+}
+
+function eraserHtml() {
+  return `<div class="eraser"><div class="eraser__view" data-erase-view><span class="eraser__ring"></span></div>
+    <label class="cutbox__bright">Brush <input type="range" min="1" max="10" step="0.5" value="${erase.brush}" data-erase-brush aria-label="Eraser size"><output>${erase.brush}</output></label>
+    <p class="cutbox__note">Paint over anything to take out, such as the side stand. The bike shows unflipped here.</p>
+    <div class="rowbtns"><button type="button" data-act="erase-undo"${erase.history.length ? '' : ' disabled'}>Undo</button><button type="button" class="is-main" data-act="erase-save">Save cutout</button><button type="button" data-act="erase-cancel">Cancel</button></div></div>`;
+}
+
+/** The working canvas survives each repaint of the editor: it is moved into the fresh placeholder. */
+function mountEraser() {
+  const spot = erase && $(`[data-slug="${erase.slug}"] [data-erase-view]`);
+  if (spot) spot.prepend(erase.canvas);
+}
+
+function eraseUndo() {
+  if (!erase || !erase.history.length) return;
+  erase.canvas.getContext('2d').putImageData(erase.history.pop(), 0, 0);
+  const u = $('[data-act="erase-undo"]'); if (u) u.disabled = !erase.history.length;
+}
+
+async function eraseSave(b) {
+  if (!erase || busy) return;
+  if (!erase.history.length) { erase = null; render(); return; } // nothing painted
+  busy = 'Saving the cutout to Drive…'; status();
+  try {
+    const { finish } = await import(`./cutout.js?v=${BUILD}`);
+    const pic = finish(erase.canvas);
+    const { image } = await api('upload', { slug: b.slug, kind: 'cutout', ...pic });
+    cutData[image.id] = `data:${pic.mime};base64,${pic.data}`;
+    b.cutout = image;
+    const saved = state.site.bikes.find(x => x.slug === b.slug);
+    if (saved) saved.cutout = image;
+    erase = null; busy = ''; render(); status('Cutout saved.');
+  } catch (err) { busy = ''; status(`Cutout not saved: ${err.message}`); }
 }
 
 /* ---------- saving and photos ---------- */
