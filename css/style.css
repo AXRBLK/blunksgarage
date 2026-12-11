@@ -23,10 +23,16 @@ h2, h3, p { margin: 0; }
 .mono { font: 400 1rem/1.4 var(--mono); color: var(--grey); }
 
 /* ---------- header ---------- */
-#top { display: flex; justify-content: space-between; align-items: flex-start; padding: clamp(28px, 3.4vw, 64px) var(--pad) clamp(60px, 9.5vw, 170px); }
+#top { position: relative; display: flex; justify-content: space-between; align-items: flex-start; padding: clamp(28px, 3.4vw, 64px) var(--pad) clamp(60px, 9.5vw, 170px); }
 #welcome { max-width: 20em; text-align: right; font: 400 0.8rem/1.75 var(--sans); text-transform: uppercase; letter-spacing: 0.03em; }
 
-/* ---------- logo: three views plus the sticky horizontal one ---------- */
+/* abstract Woodacre behind the header, fading out like the haze it is drawn from */
+#art { position: absolute; inset: auto 0 0 0; height: clamp(150px, 17vw, 300px); z-index: -1; opacity: 0.9;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 45%, #000 72%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 45%, #000 72%, transparent); }
+#art svg { display: block; }
+.art__grove { position: absolute; right: 0; bottom: 0; height: 100%; width: auto; }
+
+/* ---------- logo views, plus the horizontal one in the scroll bar ---------- */
 .logo { display: inline-flex; flex-direction: column; align-items: center; color: var(--black); text-decoration: none; -webkit-tap-highlight-color: transparent; }
 .logo svg { display: block; overflow: visible; fill: currentColor; }
 .logo__bike { width: clamp(170px, 12.6vw, 250px); height: auto; }
@@ -36,7 +42,16 @@ h2, h3, p { margin: 0; }
 
 .logo--mark .logo__bike { width: clamp(190px, 15vw, 300px); }
 
-.logo--badge .logo__badge { width: clamp(190px, 14.5vw, 280px); height: auto; }
+.logo__badge { width: clamp(190px, 14.5vw, 280px); height: auto; }
+.logo__arch { width: clamp(150px, 10.5vw, 210px); height: auto; }
+.logo--redwoods .logo__rim { stroke-width: 3; }
+.logo__sign { width: clamp(220px, 17vw, 330px); height: auto; }
+.logo__board { fill: var(--black); }
+.logo__inset { fill: none; stroke: #fff; stroke-width: 1.5; }
+.logo__big { font: 700 78px var(--mark); fill: #fff; text-transform: uppercase; }
+.logo__tab { fill: #fff; stroke: var(--black); stroke-width: 3; }
+.logo__script { font: italic 600 28px Georgia, "Times New Roman", serif; fill: var(--black); }
+.logo__small { font: 600 11px var(--mark); letter-spacing: 0.3em; text-transform: uppercase; fill: var(--black); }
 .logo__rim { fill: none; stroke: currentColor; stroke-width: 3; }
 .logo__rim--thin { stroke-width: 1.5; }
 .logo__ring { transform-origin: 160px 160px; animation: ring 48s linear infinite; }
@@ -48,32 +63,37 @@ h2, h3, p { margin: 0; }
 .logo--horizontal .logo__title { font-size: 14px; }
 .logo--horizontal .logo__place { font-size: 6.5px; margin-top: 0.6em; padding: 0; }
 
-/* motion: the boxer idles, the fork bobs, and it rides in and out */
+/* motion: the boxer idles, the fork bobs, and a click sends it for a lap */
 .bike, .bike__body, .bike__front { transform-box: fill-box; }
 .bike { transform-origin: 16% 96%; }
 .bike__body { animation: idle 0.16s steps(2, jump-none) infinite; }
 .bike__front { transform-origin: 30% 0%; animation: fork 2.4s ease-in-out infinite; }
 .logo:hover .bike__body { animation-duration: 0.07s; }
 .logo:hover .bike__front { animation-duration: 0.5s; }
+.logo { --out: 760%; --in: -190%; }                                   /* open views: off across the page */
+.logo--badge, .logo--ridge, .logo--redwoods { --out: 150%; --in: -150%; } /* framed views: only as far as the frame */
 .is-arriving .bike { animation: ride-in 1.15s cubic-bezier(0.16, 0.84, 0.3, 1) both; }
-.is-arriving .logo__words, .is-arriving .logo__rim, .is-arriving .logo__ring text { animation: fade-up 0.7s 0.55s ease-out both; }
-.is-leaving .bike { animation: ride-out 0.62s cubic-bezier(0.5, 0, 0.9, 0.4) both; }
-.is-leaving .logo__words, .is-leaving .logo__rim, .is-leaving .logo__ring text { animation: fade-up 0.3s ease-in reverse both; }
+.is-arriving .logo__words, .is-arriving .logo__ring text { animation: fade-up 0.7s 0.55s ease-out both; }
+.is-riding .bike { animation: lap 1.9s linear both; }
 #bar .bike__body, #bar .bike__front { animation-play-state: paused; }
 #bar .logo:hover .bike__body, #bar .logo:hover .bike__front { animation-play-state: running; }
 
 @keyframes idle { from { transform: translate(0, 0); } to { transform: translate(0.25%, -0.45%); } }
 @keyframes fork { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(1.2%) rotate(-0.7deg); } }
 @keyframes ride-in {
-  0% { transform: translateX(-190%) rotate(0); }
+  0% { transform: translateX(var(--in)) rotate(0); }
   55% { transform: translateX(6%) rotate(0); }
   72% { transform: translateX(0) rotate(2.2deg); }  /* nose dives as the brakes bite */
   100% { transform: translateX(0) rotate(0); }
 }
-@keyframes ride-out {
-  0% { transform: translateX(0) rotate(0); }
-  35% { transform: translateX(4%) rotate(-13deg); }  /* wheelie */
-  100% { transform: translateX(760%) rotate(-9deg); }
+@keyframes lap {
+  0% { transform: translateX(0) rotate(0); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.4); }
+  12% { transform: translateX(3%) rotate(-12deg); animation-timing-function: ease-in; }  /* wheelie */
+  36% { transform: translateX(var(--out)) rotate(-8deg); animation-timing-function: steps(1, end); }
+  42% { transform: translateX(var(--in)) rotate(0); animation-timing-function: cubic-bezier(0.16, 0.84, 0.3, 1); }
+  82% { transform: translateX(5%) rotate(0); }
+  91% { transform: translateX(0) rotate(2.2deg); }
+  100% { transform: translateX(0) rotate(0); }
 }
 @keyframes fade-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes ring { to { transform: rotate(360deg); } }
@@ -161,7 +181,7 @@ a.pill:hover { transform: translate(2px, 2px); box-shadow: 3px 3px 0 var(--green
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .bike, .bike__body, .bike__front, .logo__ring, .logo__words, .logo__rim, .logo__ring text { animation: none !important; }
+  .bike, .bike__body, .bike__front, .logo__ring, .logo__words, .logo__ring text { animation: none !important; }
   #bar, .pill { transition: none; }
 }
 

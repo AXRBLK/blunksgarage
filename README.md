@@ -53,7 +53,9 @@ Edits show up within about five minutes (the API caches). To see them immediatel
 
 **Filters.** Show (engine type), Category (tag) and color combine: a bike must match all that are set. Clicking the active tag or color again clears it. The current filter is kept in the URL, so a filtered view can be shared.
 
-**Logo.** Three views, traced from the original drawing: `stacked`, `badge`, `mark`. `logo_view` in Config picks the one shown first; clicking the logo rides it off and brings back the next one. A fourth, horizontal view sits in the bar that appears when scrolling.
+**Logo.** Six views built on a trace of the original drawing: `stacked`, `badge`, `ridge`, `redwoods`, `sign`, `mark`. `logo_view` in Config picks one. Clicking the logo sends the bike for a lap; in the framed views (`badge`, `ridge`, `redwoods`) it leaves and returns inside the frame. All six are side by side at `/logos.html`, and `?logo=ridge` on the home page previews one without changing the sheet. A horizontal version sits in the bar that appears when scrolling.
+
+**Landscape.** The band behind the header is an abstract drawing of the Woodacre hills and redwoods. `header_art` in Config turns it `on` or `off`.
 
 ## Layout
 

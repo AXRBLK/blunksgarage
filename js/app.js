@@ -1,9 +1,8 @@
 import { API_URL } from './config.js';
-import { BIKE } from './logo.js';
+import { LOGO_VIEWS, logoHtml, band, ride } from './logo.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const CACHE_KEY = 'blunksgarage-site-v2';
-const LOGO_VIEWS = ['stacked', 'badge', 'mark'];
 export const state = { site: null, engine: '', tag: '', color: '', logoView: 'stacked', lightbox: { list: [], i: 0 }, editing: false, adminRender: null };
 export { API_URL };
 
@@ -91,25 +90,6 @@ window.addEventListener('error', e => { if (e.target instanceof HTMLImageElement
 
 /* ---------- logo ---------- */
 
-const bikeGroup = `<g class="bike"><g class="bike__body"><path fill-rule="evenodd" d="${BIKE.body}"/></g><g class="bike__front"><path fill-rule="evenodd" d="${BIKE.front}"/></g></g>`;
-const bikeSvg = `<svg class="logo__bike" viewBox="0 0 ${BIKE.w} ${BIKE.h}" aria-hidden="true">${bikeGroup}</svg>`;
-
-function logoHtml(view, cfg) {
-  const title = esc(cfg.site_title || "Blunk's Garage"), place = esc(cfg.location || '');
-  if (view === 'mark') return bikeSvg;
-  if (view === 'badge') {
-    const ring = `${title} • ${place} • `;
-    return `<svg class="logo__badge" viewBox="0 0 320 320" aria-hidden="true">
-      <defs><path id="ring" d="M160 160 m-128 0 a128 128 0 1 1 256 0 a128 128 0 1 1 -256 0"/></defs>
-      <circle cx="160" cy="160" r="154" class="logo__rim"/><circle cx="160" cy="160" r="104" class="logo__rim logo__rim--thin"/>
-      <g class="logo__ring"><text><textPath href="#ring" textLength="798" lengthAdjust="spacing">${ring}</textPath></text></g>
-      <svg x="68" y="${160 - (184 * BIKE.h / BIKE.w) / 2}" width="184" height="${184 * BIKE.h / BIKE.w}" viewBox="0 0 ${BIKE.w} ${BIKE.h}" overflow="visible">${bikeGroup}</svg>
-    </svg>`;
-  }
-  // stacked and horizontal share markup; CSS lays them out
-  return `${bikeSvg}<span class="logo__words"><span class="logo__title">${title}</span><span class="logo__place">${place}</span></span>`;
-}
-
 export function setLogo(view, animate = true) {
   const el = $('#logo'), cfg = state.site.config;
   state.logoView = LOGO_VIEWS.includes(view) ? view : 'stacked';
@@ -118,15 +98,7 @@ export function setLogo(view, animate = true) {
 }
 
 function initLogo() {
-  const el = $('#logo');
-  el.addEventListener('click', () => {
-    if (el.classList.contains('is-leaving')) return;
-    const next = LOGO_VIEWS[(LOGO_VIEWS.indexOf(state.logoView) + 1) % LOGO_VIEWS.length];
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    el.classList.remove('is-arriving');
-    el.classList.add('is-leaving');
-    setTimeout(() => setLogo(next), reduced ? 0 : 620); // wheelie off to the right, then ride back in as the next view
-  });
+  $('#logo').addEventListener('click', () => ride($('#logo')));
   new IntersectionObserver(([e]) => document.body.classList.toggle('is-scrolled', !e.isIntersecting)).observe($('#top'));
 }
 
@@ -137,7 +109,12 @@ export function render() {
   document.title = cfg.site_title || "Blunk's Garage";
   $('#welcome').textContent = cfg.welcome_text || '';
   $('#bar .logo').innerHTML = logoHtml('horizontal', cfg);
-  if (!$('#logo').innerHTML) setLogo(cfg.logo_view || 'stacked');
+  // ?logo=ridge previews a view without changing the sheet
+  const view = new URLSearchParams(location.search).get('logo') || cfg.logo_view || 'stacked';
+  if (!$('#logo').innerHTML || view !== state.logoView) setLogo(view, !$('#logo').innerHTML);
+  const art = $('#art'), on = String(cfg.header_art || 'on').toLowerCase() !== 'off';
+  if (on && !art.innerHTML) art.innerHTML = band();
+  art.hidden = !on;
 
   if (state.editing && state.adminRender) { $('#filters').innerHTML = ''; state.adminRender(); pills(cfg); return; }
 

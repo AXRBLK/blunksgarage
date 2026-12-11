@@ -11,7 +11,7 @@ const SETTINGS = [
   ['site_title', 'Site title'], ['location', 'Location line'], ['welcome_text', 'Welcome text (top right)'],
   ['filter_label', 'Filter label'], ['tags_label', 'Tags heading'], ['engine_types', 'Engine types (comma separated, in filter order)'],
   ['instagram_label', 'Instagram button text'], ['instagram_url', 'Instagram link'], ['clock_label', 'Clock label'],
-  ['timezone', 'Clock time zone'], ['logo_view', 'Logo view', ['stacked', 'badge', 'mark']], ['footer_text', 'Footer line']
+  ['timezone', 'Clock time zone'], ['logo_view', 'Logo view', ['stacked', 'badge', 'ridge', 'redwoods', 'sign', 'mark']], ['header_art', 'Landscape behind the header', ['on', 'off']], ['footer_text', 'Footer line']
 ];
 
 /* ---------- talking to the sheet ---------- */

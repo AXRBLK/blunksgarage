@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Blunk's Garage logo views</title>
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600&family=IBM+Plex+Mono&family=Jost:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    body { padding: 32px; }
+    h1 { font: 600 15px var(--sans); margin: 0 0 4px; }
+    p.note { color: #666; font-size: 14px; margin-bottom: 28px; }
+    #sheet { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+    figure { margin: 0; padding: 26px 16px 14px; border: 1px solid var(--rule); border-radius: 10px; display: grid; justify-items: center; align-content: space-between; gap: 18px; min-height: 380px; overflow: hidden; }
+    figcaption { font: 13px var(--mono); color: #666; }
+    #band { position: relative; margin-top: 18px; height: 240px; border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
+  </style>
+</head>
+<body>
+  <h1>Logo views</h1>
+  <p class="note">Click any logo to send the bike for a lap. Set <code>logo_view</code> in the sheet's Config tab (or in the editor's Site settings) to the name under the one you want.</p>
+  <div id="sheet"></div>
+  <div id="band"></div>
+  <script type="module">
+    import { LOGO_VIEWS, logoHtml, band, ride } from './js/logo.js';
+    const cfg = { site_title: "Blunk's Garage", location: 'Woodacre, California' };
+    document.querySelector('#sheet').innerHTML = LOGO_VIEWS.map(v => `<figure><button type="button" class="logo logo--${v} is-arriving">${logoHtml(v, cfg)}</button><figcaption>${v}</figcaption></figure>`).join('');
+    document.querySelector('#band').innerHTML = band('sky-band');
+    document.addEventListener('click', e => { const l = e.target.closest('.logo'); if (l) ride(l); });
+  </script>
+</body>
+</html>
