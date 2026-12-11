@@ -1,7 +1,7 @@
-import { API_URL } from './config.js?v=202612111448';
+import { API_URL } from './config.js?v=202612111449';
 // Bumped with each change to the editor or cutout code, so browsers fetch the new files instead of a cached copy.
-export const BUILD = '202612111448';
-import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js?v=202612111448';
+export const BUILD = '202612111449';
+import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js?v=202612111449';
 
 const $ = (s, el = document) => el.querySelector(s);
 const CACHE_KEY = 'blunksgarage-site-v2';
@@ -561,6 +561,16 @@ document.addEventListener('click', e => {
 // open a bike from the header row; the same bike again, or its Close button, shuts it
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-open]');
+  // grid on a phone: the first tap on a bike lifts it and shows its label, a second tap on it opens it
+  if (noHover.matches && !state.editing) {
+    const picked = $('.gridbike.is-picked');
+    if (t && t.classList.contains('gridbike') && t !== picked) {
+      picked?.classList.remove('is-picked'); t.classList.add('is-picked'); $('#grid').classList.add('has-pick'); setTip(t);
+      return;
+    }
+    if (picked && t !== picked) { picked.classList.remove('is-picked'); $('#grid').classList.remove('has-pick'); setTip(null); if (!t) return; }
+    if (picked && t === picked) { picked.classList.remove('is-picked'); $('#grid').classList.remove('has-pick'); setTip(null); }
+  }
   if (!t || state.editing) return;
   state.open = state.open === t.dataset.open ? '' : t.dataset.open;
   writeHash();
