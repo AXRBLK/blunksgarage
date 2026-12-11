@@ -648,3 +648,10 @@ body[data-view="grid"] #rowload { left: 50%; bottom: 50%; transform: translateX(
 
 @media (max-width: 620px) { .rowchev--l { display: none !important; } } /* phones: one chevron, on the right */
 #tip.is-tappable { pointer-events: auto; cursor: pointer; }
+
+/* corner icon buttons: Instagram and Bring a Trailer side by side above the clock */
+.pills__row { display: flex; gap: 22px; }
+.pill--icon { width: 3.2rem; height: 3.2rem; padding: 0; justify-content: center; }
+.pill--icon svg { width: 1.7rem; height: 1.7rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.pill--icon svg .fill { fill: currentColor; stroke: none; }
+@media (max-width: 620px) { .pill--icon { width: 2.7rem; height: 2.7rem; } .pill--icon svg { width: 1.45rem; height: 1.45rem; } .pills__row { gap: 16px; } }
