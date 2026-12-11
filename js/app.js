@@ -1,6 +1,6 @@
 import { API_URL } from './config.js';
 // Bumped with each change to the editor or cutout code, so browsers fetch the new files instead of a cached copy.
-export const BUILD = '20261210u';
+export const BUILD = '20261210v';
 import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -97,6 +97,9 @@ export const niceDate = iso => { const [y, m, d] = iso.split('-').map(Number); r
 export function colors(text) {
   return list(text).map(c => { const m = c.match(/^(.*?)\s*(#[0-9a-f]{3,8})$/i); return m ? { name: m[1].trim() || m[2], hex: m[2] } : { name: c, hex: '' }; });
 }
+/** The Built cell holds a year ("1994") or "Restored 1994": which word to show, and the year. */
+export const builtOf = b => { const v = String(b.built || '').trim(), restored = /^restored\b/i.test(v); return { word: restored ? 'Restored' : 'Built', year: restored ? v.replace(/^restored\b\s*/i, '') : v }; };
+export const builtYear = b => parseInt((String(b.built || '').match(/\d{4}/) || [])[0], 10) || 0;
 export const engineOf = b => b.engine || b.family || '';
 
 /** Drive files are {id, name}; the repo snapshot uses {src, name}. */
@@ -193,7 +196,7 @@ async function loadCutouts() {
   parade();
 }
 
-const yearOf = b => parseInt(b.built, 10) || parseInt(b.year, 10) || 0; // no year: sorts as oldest
+const yearOf = b => builtYear(b) || parseInt(b.year, 10) || 0; // no year: sorts as oldest
 let paradeKey = '', flow = 0;
 /**
  * The bikes that have a cutout ride along the bottom of the header. Nothing shows until the cutouts have
@@ -230,7 +233,7 @@ function parade() {
   const keep = parade.rolling ? parade.x : null; // a row already on screen keeps its place; a first row starts off the left edge
   paradeKey = key;
   cancelAnimationFrame(flow);
-  const set = copy => riders.map(b => `<button type="button" class="parade__bike${b.slug === state.open ? ' is-on' : ''}" data-open="${esc(b.slug)}" data-tip="${esc(b.name)}" data-line="${esc(modelLine(b))}" data-built="${esc(b.built || '')}" aria-label="${esc([b.name, modelLine(b)].filter(Boolean).join(', '))}"${copy ? ' tabindex="-1" aria-hidden="true"' : ` aria-expanded="${b.slug === state.open}"`}">
+  const set = copy => riders.map(b => `<button type="button" class="parade__bike${b.slug === state.open ? ' is-on' : ''}" data-open="${esc(b.slug)}" data-tip="${esc(b.name)}" data-line="${esc(modelLine(b))}" data-built="${esc(builtOf(b).year)}" data-built-word="${builtOf(b).word}" aria-label="${esc([b.name, modelLine(b)].filter(Boolean).join(', '))}"${copy ? ' tabindex="-1" aria-hidden="true"' : ` aria-expanded="${b.slug === state.open}"`}">
       <img src="${esc(cutSrc(b))}" alt="" draggable="false" style="${cutStyle(b)}"${/^(yes|true|1)$/i.test(b.cutout_flip || '') ? ' class="is-flipped"' : ''}></button>`).join('');
   box.hidden = !riders.length;
   box.innerHTML = set(false);
@@ -294,7 +297,7 @@ function setTip(b) {
   cancelAnimationFrame(tipLoop);
   tipFor = b || null;
   if (!b) { $('#tip').hidden = true; return; }
-  $('#tip').innerHTML = `<i>\u2018${esc(b.dataset.tip)}\u2019</i>${b.dataset.line ? `<span>${esc(b.dataset.line)}</span>` : ''}${b.dataset.built ? `<small>Built in ${esc(b.dataset.built)}</small>` : ''}`;
+  $('#tip').innerHTML = `<i>\u2018${esc(b.dataset.tip)}\u2019</i>${b.dataset.line ? `<span>${esc(b.dataset.line)}</span>` : ''}${b.dataset.built ? `<small>${b.dataset.builtWord === 'Restored' ? 'Restored' : 'Built'} in ${esc(b.dataset.built)}</small>` : ''}`;
   $('#tip').hidden = false;
   placeTip();
 }
@@ -321,7 +324,7 @@ function bikeGrid(bikes) {
   if (key === gridKey) return;
   gridKey = key;
   g.style.setProperty('--cols', Math.min(4, Math.max(2, Math.ceil(Math.sqrt(bikes.length)))));
-  g.innerHTML = bikes.map(b => `<button type="button" class="gridbike${b.slug === state.open ? ' is-on' : ''}" data-open="${esc(b.slug)}" data-tip="${esc(b.name)}" data-line="${esc(modelLine(b))}" data-built="${esc(b.built || '')}" aria-label="${esc([b.name, modelLine(b)].filter(Boolean).join(', '))}" aria-expanded="${b.slug === state.open}">
+  g.innerHTML = bikes.map(b => `<button type="button" class="gridbike${b.slug === state.open ? ' is-on' : ''}" data-open="${esc(b.slug)}" data-tip="${esc(b.name)}" data-line="${esc(modelLine(b))}" data-built="${esc(builtOf(b).year)}" data-built-word="${builtOf(b).word}" aria-label="${esc([b.name, modelLine(b)].filter(Boolean).join(', '))}" aria-expanded="${b.slug === state.open}">
       <img src="${esc(cutSrc(b))}" alt="" draggable="false" style="${cutStyle(b)}"${/^(yes|true|1)$/i.test(b.cutout_flip || '') ? ' class="is-flipped"' : ''}></button>`).join('');
 }
 
@@ -401,7 +404,7 @@ function pressHtml(b) {
 function bikeHtml(b, cfg) {
   galleries[b.slug] = b.images || [];
   const dots = colors(b.colors).map(c => `<a href="#" class="swatch${same(c.name, state.color) ? ' is-on' : ''}" data-color="${esc(c.name)}" title="${esc(c.name)}" aria-label="Color: ${esc(c.name)}" style="--c:${esc(c.hex || '#ccc')}"></a>`).join('');
-  const meta = [['Built', esc(b.built)], ['Weight', esc(b.weight)], ['Colors', dots], ['Shows', links(b.shows)]]
+  const meta = [[builtOf(b).word, esc(builtOf(b).year)], ['Weight', esc(b.weight)], ['Colors', dots], ['Shows', links(b.shows)]]
     .filter(([, v]) => v).map(([k, v]) => `<div><b>${k}:</b> ${v}</div>`).join('');
   const tags = list(b.tags).map(t => `<a href="#" data-tag="${esc(t)}" class="${same(t, state.tag) ? 'is-on' : ''}">${esc(t)}</a>`).join(', ');
   const thumbs = (b.images || []).map((im, i) =>

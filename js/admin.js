@@ -1,7 +1,7 @@
 // The editor. Loaded only after three clicks on the map (or #edit in the address).
 // Works on a draft copy of the site; nothing reaches the sheet until Save.
 import { LOGO_VIEWS } from './logo.js';
-import { state, render, loading, API_URL, esc, list, same, cleanHtml, rich, links, colors, engineOf, imgUrl, useSite, press, pressText, pressGuess, cutData, cutSrc, cutAdj, cutStyle, cutSize, BUILD } from './app.js';
+import { state, render, loading, API_URL, esc, list, same, cleanHtml, rich, links, colors, engineOf, builtOf, builtYear, imgUrl, useSite, press, pressText, pressGuess, cutData, cutSrc, cutAdj, cutStyle, cutSize, BUILD } from './app.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -138,7 +138,7 @@ function bikeRow(b, i) {
       <p class="rowadded">${addedText(b)}</p></header>
     <div class="bike-row__text">
       <div class="meta meta--edit">
-        <label>Built ${field('built', b.built, 'Year built')}</label>
+        <span class="builtpick"><select class="ed" data-built-word aria-label="Built or restored"><option${builtOf(b).word === 'Built' ? ' selected' : ''}>Built</option><option${builtOf(b).word === 'Restored' ? ' selected' : ''}>Restored</option></select><input class="ed" data-built-year value="${esc(builtOf(b).year)}" placeholder="${builtOf(b).word === 'Restored' ? 'Year restored' : 'Year built'}" aria-label="Year"></span>
         <label>Weight ${field('weight', b.weight, 'Weight')}</label>
         <div class="chips"><span class="chips__label">Colors</span>${colorChips}<span class="chipadd"><input type="color" value="#2f6fb3" aria-label="Pick a color"><input type="text" placeholder="Color name" aria-label="Color name" data-color-name list="all-colors" autocomplete="off"><button type="button" data-act="color-add">Add</button></span>
           ${(() => { const mine = colors(b.colors).map(c => c.name.toLowerCase()), picks = knownColors().filter(c => !mine.includes(c.name.toLowerCase())).slice(0, 12);
@@ -324,6 +324,11 @@ document.addEventListener('input', e => {
     touch();
   }
   else if (t.dataset.press) { const b = bikeOf(t), items = press(b.press); items[+t.closest('[data-k]').dataset.k][t.dataset.press] = t.value.trim(); b.press = pressText(items); touch(); }
+  else if (('builtWord' in t.dataset || 'builtYear' in t.dataset) && bikeOf(t)) {
+    const box = t.closest('.builtpick'), word = box.querySelector('[data-built-word]').value, yr = box.querySelector('[data-built-year]').value.trim();
+    box.querySelector('[data-built-year]').placeholder = word === 'Restored' ? 'Year restored' : 'Year built';
+    bikeOf(t).built = word === 'Restored' ? `Restored ${yr}`.trim() : yr; touch();
+  }
   else if (t.dataset.f && bikeOf(t)) { bikeOf(t)[t.dataset.f] = t.value; touch(); }
 });
 
@@ -339,7 +344,7 @@ document.addEventListener('change', e => {
   if ('sort' in t.dataset && t.value) {
     // re-arranges the editor's list (and the sheet's row order once saved); the header row keeps its own order by build year
     const [by, dir] = t.value.split('-'), sign = dir === 'desc' ? -1 : 1;
-    const val = b => (by === 'added' ? Date.parse(b.added || '') || 0 : parseInt(b.built, 10) || parseInt(b.year, 10) || 0);
+    const val = b => (by === 'added' ? Date.parse(b.added || '') || 0 : builtYear(b) || parseInt(b.year, 10) || 0);
     draft.bikes = draft.bikes.map((b, i) => ({ b, i })).sort((x, y) => sign * (val(x.b) - val(y.b)) || x.i - y.i).map(x => x.b);
     touch(); render();
   }

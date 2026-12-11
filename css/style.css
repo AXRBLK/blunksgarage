@@ -247,6 +247,9 @@ select.ed { width: auto; min-width: 8em; }
 .meta--edit > label, .richrow { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .meta--edit > label .ed, .richrow .ed { font-weight: 400; }
 .meta--edit > label input.ed { max-width: 14em; }
+.builtpick { display: flex; align-items: center; gap: 8px; }
+.builtpick select.ed { width: auto; font-weight: 600; padding-right: 4px; }
+.builtpick input.ed { max-width: 10em; }
 .richrow > span, .chips__label { width: 3.6em; flex: none; font-weight: 600; }
 .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .chips--col { align-items: flex-start; margin-top: 6px; }
