@@ -449,3 +449,18 @@ select.ed { width: auto; min-width: 8em; }
   .is-editing #top { flex: none; min-height: 0; }
   .is-editing .about__imgs { display: grid; }
 }
+
+/* ---------- corner buttons after the 1930s BMW poster: cream block faces, solid blue extrusion to the lower left ---------- */
+:root { --poster-face: #efe7d2; --poster-side: #5577d6; --poster-deep: #3e5cb4; --poster-ink: #1b1c20; }
+.pill { background: var(--poster-face); color: var(--poster-ink); border: 0; border-radius: 3px;
+  box-shadow: -1px 1px 0 var(--poster-side), -2px 2px 0 var(--poster-side), -3px 3px 0 var(--poster-side), -4px 4px 0 var(--poster-side), -5px 5px 0 var(--poster-side), -6px 6px 0 var(--poster-side), -7px 7px 0 var(--poster-deep);
+  font: 700 1.05rem/1 var(--mark); letter-spacing: 0.08em; text-transform: uppercase; padding: 0.7em 1em 0.62em;
+  transition: transform 0.12s ease, box-shadow 0.12s ease; }
+a.pill:hover { transform: translate(-3px, 3px); box-shadow: -1px 1px 0 var(--poster-side), -2px 2px 0 var(--poster-side), -3px 3px 0 var(--poster-side), -4px 4px 0 var(--poster-deep); }
+a.pill:active { transform: translate(-6px, 6px); box-shadow: -1px 1px 0 var(--poster-deep); }
+.pill span[aria-hidden] { font-family: var(--sans); }
+.pill--clock { padding: 0.6em 1em 0.55em; align-items: flex-end; }
+.pill__label { font: 600 0.68rem/1 var(--mark); letter-spacing: 0.14em; opacity: 0.75; }
+.pill time { font: 700 1.55rem/1.1 var(--mark); letter-spacing: 0.04em; margin-top: 0.2em; }
+#pills { gap: 24px; padding: 0 0 8px 8px; }
+@media (max-width: 620px) { .pill { font-size: 0.9rem; box-shadow: -1px 1px 0 var(--poster-side), -2px 2px 0 var(--poster-side), -3px 3px 0 var(--poster-side), -4px 4px 0 var(--poster-side), -5px 5px 0 var(--poster-deep); } #pills { gap: 16px; } }
