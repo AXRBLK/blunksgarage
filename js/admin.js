@@ -213,10 +213,25 @@ function bar() {
   status();
 }
 
+/** A spoked wheel that turns while something is being worked on. */
+const WHEEL = '<svg class="wheel" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2.5v19M2.5 12h19M5.3 5.3l13.4 13.4M18.7 5.3 5.3 18.7" stroke="currentColor" stroke-width="1.1"/></svg>';
+/** Over the bike's cutout box: the photo being worked on, with a light sweeping across it, until the work ends. */
+function working(slug, src) {
+  const box = $(`[data-slug="${slug}"] .cutbox`);
+  if (!box) return;
+  box.querySelector('.cutwork')?.remove();
+  box.classList.add('is-working');
+  box.querySelector('h3').insertAdjacentHTML('afterend', `<div class="cutwork">${src ? `<img src="${esc(src)}" alt="">` : ''}<span class="cutwork__sweep"></span>${WHEEL}</div>`);
+}
 function status(msg) {
   const el = $('#adminbar');
   if (!el) return;
-  $('.adminbar__status', el).textContent = msg || busy || (dirty ? 'Unsaved changes' : 'All changes saved');
+  const text = msg || busy || (dirty ? 'Unsaved changes' : 'All changes saved'), working = !!busy && !msg;
+  const box = $('.adminbar__status', el);
+  if (working) box.innerHTML = `${WHEEL}<span>${esc(text.replace(/(\u2026|\.\.\.)\s*$/, ''))}</span><span class="dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span>`;
+  else box.textContent = text;
+  el.classList.toggle('is-busy', working);
+  if (!busy) document.querySelectorAll('.cutbox.is-working').forEach(c => { c.classList.remove('is-working'); c.querySelector('.cutwork')?.remove(); });
   $('[data-bar="save"]', el).disabled = !!busy || !dirty;
   $('[data-bar="discard"]', el).disabled = !!busy || !dirty;
   el.classList.toggle('is-dirty', dirty);
@@ -616,6 +631,7 @@ async function eraseSave(b) {
   if (!erase || busy) return;
   if (!erase.history.length) { erase = null; render(); return; } // nothing painted
   busy = 'Saving the cutout to Drive…'; status();
+  working(b.slug, erase.canvas.toDataURL('image/png'));
   try {
     const { finish } = await import(`./cutout.js?v=${BUILD}`);
     const pic = finish(erase.canvas);
@@ -696,6 +712,7 @@ async function cut(b, getBlob) {
   busy = 'Fetching the photo\u2026'; status();
   try {
     const blob = await getBlob();
+    working(b.slug, URL.createObjectURL(blob));
     busy = 'Cutting away the background\u2026 the first time takes a minute or two'; status();
     const { cutOut } = await import(`./cutout.js?v=${BUILD}`);
     const num = (v, dflt) => (String(v ?? '').trim() !== '' && isFinite(v) ? +v : dflt); // settings as they stand in the editor, saved or not
