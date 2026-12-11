@@ -188,7 +188,7 @@ const yearOf = b => parseInt(b.built, 10) || parseInt(b.year, 10) || 0; // no ye
 let paradeKey = '', flow = 0;
 /**
  * The bikes that have a cutout ride along the bottom of the header. Nothing shows until the cutouts have
- * loaded; then they come in from the left edge, newest build in front, evenly spaced, and keep rolling
+ * loaded; then they drift in from the left edge, newest build in front, evenly spaced, and keep rolling
  * forward (to the right, the way they face), wrapping around so the row never runs out. It also scrolls by
  * trackpad, touch, drag or arrow keys, and the roll waits a few seconds after any touch. Clicking a bike
  * opens its section below. A bike without a cutout is not in the row.
@@ -238,9 +238,8 @@ function parade() {
         if (box.scrollLeft <= 0) box.scrollLeft += one; else if (box.scrollLeft > wrap && pos <= wrap) box.scrollLeft -= one;
         pos = box.scrollLeft; return;
       }
-      // riding in, the row moves briskly so the header fills in about ten seconds, then eases down to a stroll
-      const speed = 14 + 130 * Math.max(0, 1 - run / (W * 0.9)) ** 0.7; // px a second
-      pos -= dt * speed / 1000; run += dt * speed / 1000;
+      const move = dt * 0.014; // one unhurried pace throughout, about 14 px a second, from the first bike in
+      pos -= move; run += move;
       if (pos <= 0) pos += one;
       box.scrollLeft = pos;
     };
