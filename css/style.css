@@ -147,9 +147,9 @@ h2, h3, p { margin: 0; }
 #about > .prose { grid-column: 2; }
 .about__imgs { grid-column: 3 / -1; display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; align-items: start; }
 .about__imgs figure { margin: 0; }
-.about__imgs button { display: block; width: 100%; }
+
 .about__imgs img { width: 100%; height: auto; display: block; filter: grayscale(1) contrast(1.05); transition: filter 0.3s; }
-.about__imgs button:hover img { filter: none; }
+.about__imgs figure:hover img { filter: none; }
 #footer { padding: 0 var(--pad) 7rem; font: 400 0.85rem var(--mono); color: var(--grey); }
 
 /* ---------- floating pills ---------- */

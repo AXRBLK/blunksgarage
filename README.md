@@ -6,7 +6,7 @@ Static site on GitHub Pages (no build step). Text comes from a Google Sheet and 
 
 ## Editing on the page
 
-Click the map in the About section three times (or add `#edit` to the address), then enter the passcode.
+Click the map in the About section three times in a row (or add `#edit` to the address), then enter the passcode.
 
 - A bike's name is four fields: Nickname (shown large and italic), Year, Model and Engine type.
 - Shows, the description and the About text each have their own **bold**, *italic*, underline, highlight, bulleted list and link buttons above the box: select the words, then press the button.

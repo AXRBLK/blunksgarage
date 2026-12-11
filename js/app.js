@@ -159,8 +159,7 @@ export function render() {
   const about = $('#about'), aboutImgs = (state.site.site || []).filter(i => /^about/i.test(i.name));
   about.hidden = !cfg.about_text && !aboutImgs.length;
   about.innerHTML = `<h2 class="label">${esc(cfg.about_title || 'About')}</h2><div class="prose">${rich(cfg.about_text)}</div>
-    <div class="about__imgs" data-gallery="about">${aboutImgs.map((im, i) => `<figure><button type="button" data-i="${i}"${/map/i.test(im.name) ? ' data-secret' : ''}><img loading="lazy" data-id="${esc(im.id || '')}" data-w="1200" src="${esc(imgUrl(im, 1200))}" alt="${esc(caption(im.name))}"></button></figure>`).join('')}</div>`;
-  galleries.about = aboutImgs;
+    <div class="about__imgs">${aboutImgs.map(im => `<figure${/map/i.test(im.name) ? ' data-secret' : ''}><img loading="lazy" data-id="${esc(im.id || '')}" data-w="1200" src="${esc(imgUrl(im, 1200))}" alt="${esc(caption(im.name))}"></figure>`).join('')}</div>`;
   $('#footer').textContent = cfg.footer_text || '';
 
   pills(cfg);
@@ -254,23 +253,21 @@ function showPhoto(i) {
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-gallery] [data-i]');
   if (!b || state.editing) return;
-  if ('secret' in b.dataset && !secretClick(b)) return;
   state.lightbox.list = galleries[b.closest('[data-gallery]').dataset.gallery] || [];
   if (!state.lightbox.list.length) return;
   lb.hidden = false; document.body.classList.add('is-locked');
   showPhoto(+b.dataset.i);
   $('.lb__close', lb).focus();
 });
-/** The map opens the photo viewer on one click and the editor on three. */
+/** The About photos do not open the viewer. Three quick clicks on the map open the editor. */
 let secret = { n: 0, timer: 0 };
-function secretClick(btn) {
-  if (secret.pass) { secret.pass = false; return true; }
+document.addEventListener('click', e => {
+  if (state.editing || !e.target.closest('[data-secret]')) return;
   secret.n++;
   clearTimeout(secret.timer);
-  if (secret.n >= 3) { secret.n = 0; import('./admin.js').then(m => m.open()); return false; }
-  secret.timer = setTimeout(() => { const one = secret.n === 1; secret.n = 0; if (one) { secret.pass = true; btn.click(); } }, 450);
-  return false;
-}
+  if (secret.n >= 3) { secret.n = 0; import('./admin.js').then(m => m.open()); return; }
+  secret.timer = setTimeout(() => { secret.n = 0; }, 600);
+});
 const closeLb = () => { lb.hidden = true; document.body.classList.remove('is-locked'); };
 lb.addEventListener('click', e => {
   if (e.target.closest('.lb__prev')) showPhoto(state.lightbox.i - 1);
