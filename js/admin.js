@@ -1,0 +1,402 @@
+// The editor. Loaded only after three clicks on the map (or #edit in the address).
+// Works on a draft copy of the site; nothing reaches the sheet until Save.
+import { state, render, API_URL, esc, list, same, cleanHtml, rich, links, colors, engineOf, imgUrl, useSite } from './app.js';
+
+const $ = (s, el = document) => el.querySelector(s);
+const clone = o => JSON.parse(JSON.stringify(o));
+const PASS_KEY = 'blunksgarage-passcode';
+let draft = null, dirty = false, busy = '', passcode = '', savedRange = null, armed = null;
+
+const SETTINGS = [
+  ['site_title', 'Site title'], ['location', 'Location line'], ['welcome_text', 'Welcome text (top right)'],
+  ['filter_label', 'Filter label'], ['tags_label', 'Tags heading'], ['engine_types', 'Engine types (comma separated, in filter order)'],
+  ['instagram_label', 'Instagram button text'], ['instagram_url', 'Instagram link'], ['clock_label', 'Clock label'],
+  ['timezone', 'Clock time zone'], ['logo_view', 'Logo view', ['stacked', 'badge', 'mark']], ['footer_text', 'Footer line']
+];
+
+/* ---------- talking to the sheet ---------- */
+
+async function api(action, body = {}) {
+  // text/plain keeps this a "simple" request, which is what Apps Script web apps accept cross-site
+  const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, passcode, ...body }) });
+  let d;
+  try { d = await r.json(); } catch { throw new Error('The backend did not answer as expected. Deploy the latest backend/Code.gs as a new version.'); }
+  if (!d.ok) throw new Error(d.error || 'Something went wrong.');
+  return d;
+}
+
+/* ---------- opening and closing ---------- */
+
+export async function open() {
+  if (state.editing || $('#gate')) return;
+  if (!API_URL) { alertBar('The editor needs the Apps Script URL in js/config.js.'); return; }
+  try { passcode = sessionStorage.getItem(PASS_KEY) || ''; } catch { passcode = ''; }
+  if (passcode) { try { return begin((await api('login')).site); } catch { passcode = ''; } }
+  const gate = document.createElement('form');
+  gate.id = 'gate';
+  gate.innerHTML = `<div class="gate__box"><h2>Edit Blunk's Garage</h2><label for="gate-pass">Passcode</label>
+    <input id="gate-pass" type="password" autocomplete="current-password" required>
+    <p class="gate__msg" role="alert"></p>
+    <div class="gate__row"><button type="button" data-x>Cancel</button><button type="submit" class="is-main">Open editor</button></div></div>`;
+  document.body.append(gate);
+  $('input', gate).focus();
+  gate.addEventListener('click', e => { if (e.target === gate || e.target.closest('[data-x]')) gate.remove(); });
+  gate.addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = $('.is-main', gate);
+    passcode = $('input', gate).value;
+    btn.disabled = true; btn.textContent = 'Checking…';
+    try {
+      const { site } = await api('login');
+      try { sessionStorage.setItem(PASS_KEY, passcode); } catch { /* fine without */ }
+      gate.remove();
+      begin(site);
+    } catch (err) {
+      $('.gate__msg', gate).textContent = err.message === 'Failed to fetch' ? 'Could not reach the sheet. Check the connection and try again.' : err.message;
+      btn.disabled = false; btn.textContent = 'Open editor';
+    }
+  });
+}
+
+function begin(site) {
+  draft = clone(site);
+  dirty = false;
+  state.site = site;
+  state.editing = true;
+  state.adminRender = paint;
+  document.body.classList.add('is-editing');
+  render();
+  scrollTo({ top: 0 });
+}
+
+function close() {
+  state.editing = false;
+  state.adminRender = null;
+  document.body.classList.remove('is-editing');
+  $('#adminbar')?.remove();
+  $('#about').classList.remove('is-edit');
+  useSite(state.site);
+  render();
+}
+
+addEventListener('beforeunload', e => { if (state.editing && dirty) e.preventDefault(); });
+
+/* ---------- painting the editable page ---------- */
+
+const field = (f, v, ph, cls = '') => `<input class="ed ${cls}" data-f="${f}" value="${esc(v)}" placeholder="${esc(ph)}" aria-label="${esc(ph)}">`;
+const richBox = (f, html, ph, inline) => `<div class="ed ed--rich${inline ? ' ed--inline' : ''}" contenteditable="true" data-rich="${f}"${inline ? ' data-inline' : ''} data-ph="${esc(ph)}" role="textbox" aria-label="${esc(ph)}">${html}</div>`;
+const twoStep = (act, label, title) => `<button type="button" data-act="${act}" data-confirm title="${esc(title)}">${label}</button>`;
+
+function engineTypes() {
+  const out = list(draft.config.engine_types);
+  draft.bikes.forEach(b => { const e = engineOf(b); if (e && !out.some(o => same(o, e))) out.push(e); });
+  return out;
+}
+
+function photoTiles(images, slug, reorder = true) {
+  return images.map((im, i) => `<div class="tile${im.id ? '' : ' is-borrowed'}" data-id="${esc(im.id || '')}">
+      <img loading="lazy" data-id="${esc(im.id || '')}" data-w="640" src="${esc(imgUrl(im, 640))}" alt="">
+      ${im.id ? `<div class="tile__btns">${reorder ? `<button type="button" data-act="img-left" title="Move earlier"${i ? '' : ' disabled'}>&larr;</button><button type="button" data-act="img-right" title="Move later"${i < images.length - 1 ? '' : ' disabled'}>&rarr;</button>` : ''}${twoStep('img-del', '&times;', 'Remove photo')}</div>`
+    : '<span class="tile__note" title="Still on the old site. Run importFromCargo to copy it to Drive.">old site</span>'}
+    </div>`).join('')
+    + `<label class="tile tile--add"><input type="file" accept="image/*" multiple data-upload="${esc(slug)}" hidden><span>+ Add photos</span></label>`;
+}
+
+function bikeRow(b, i) {
+  const types = engineTypes();
+  const tagChips = list(b.tags).map(t => `<span class="chip">${esc(t)}<button type="button" data-act="tag-del" data-v="${esc(t)}" aria-label="Remove ${esc(t)}">&times;</button></span>`).join('');
+  const colorChips = colors(b.colors).map((c, k) => `<span class="chip"><i class="swatch" style="--c:${esc(c.hex || '#ccc')}"></i>${esc(c.name)}<button type="button" data-act="color-del" data-v="${k}" aria-label="Remove ${esc(c.name)}">&times;</button></span>`).join('');
+  return `<article class="bike-row is-edit${b.visible === false ? ' is-hidden' : ''}" data-slug="${esc(b.slug)}">
+    <header>${field('name', b.name, 'Bike name', 'ed--label')}${field('model', b.model, 'Year and model', 'ed--mono')}
+      <div class="rowbtns"><button type="button" data-act="up" title="Move up"${i ? '' : ' disabled'}>&uarr;</button><button type="button" data-act="down" title="Move down"${i < draft.bikes.length - 1 ? '' : ' disabled'}>&darr;</button>
+      <button type="button" data-act="hide">${b.visible === false ? 'Show on site' : 'Hide'}</button>${twoStep('del', 'Delete', 'Delete this bike')}</div>
+      ${b.visible === false ? '<p class="rownote">Hidden from the site</p>' : ''}</header>
+    <div class="bike-row__text">
+      <div class="meta meta--edit">
+        <label>Built ${field('built', b.built, 'Year built')}</label>
+        <label>Weight ${field('weight', b.weight, 'Weight')}</label>
+        <label>Engine <select class="ed" data-f="engine" aria-label="Engine type"><option value="">None</option>${types.map(t => `<option${same(t, engineOf(b)) ? ' selected' : ''}>${esc(t)}</option>`).join('')}<option value="__new">+ New engine type…</option></select></label>
+        <div class="chips"><span class="chips__label">Colors</span>${colorChips}<span class="chipadd"><input type="color" value="#2f6fb3" aria-label="Pick a color"><input type="text" placeholder="Color name" aria-label="Color name" data-color-name><button type="button" data-act="color-add">Add</button></span></div>
+        <div class="richrow"><span>Press</span>${richBox('press', links(b.press), 'Press mentions. Select text to add a link.', true)}</div>
+        <div class="richrow"><span>Shows</span>${richBox('shows', links(b.shows), 'Shows', true)}</div>
+      </div>
+      ${richBox('description', rich(b.description), 'The story of this bike…')}
+    </div>
+    <div class="bike-row__tags"><h3>${esc(draft.config.tags_label || 'Category')}</h3>
+      <div class="chips chips--col">${tagChips}<input type="text" class="ed" list="all-tags" placeholder="Add a tag, press Enter" aria-label="Add a tag" data-tag-add></div></div>
+    <div class="thumbs thumbs--edit">${photoTiles(b.images || [], b.slug)}</div>
+  </article>`;
+}
+
+function paint() {
+  const cfg = draft.config;
+  const allTags = [...new Set(draft.bikes.flatMap(b => list(b.tags)))];
+  $('#bikes').innerHTML = `<datalist id="all-tags">${allTags.map(t => `<option value="${esc(t)}">`).join('')}</datalist>
+    <details class="settings"><summary>Site settings</summary><div class="settings__grid">${SETTINGS.map(([k, label, opts]) => `<label>${label}${opts
+      ? `<select class="ed" data-cfg="${k}">${opts.map(o => `<option${o === (cfg[k] || opts[0]) ? ' selected' : ''}>${o}</option>`).join('')}</select>`
+      : `<input class="ed" data-cfg="${k}" value="${esc(cfg[k])}">`}</label>`).join('')}</div></details>
+    ${draft.bikes.map(bikeRow).join('')}
+    <form class="addbike"><input class="ed" name="name" placeholder="Name of the new bike" aria-label="Name of the new bike" required><button type="submit">+ Add bike</button></form>`;
+
+  const about = $('#about');
+  about.hidden = false;
+  about.classList.add('is-edit');
+  about.innerHTML = `<header><input class="ed ed--label" data-cfg="about_title" value="${esc(cfg.about_title)}" placeholder="About heading" aria-label="About heading"></header>
+    <div class="prose">${richBox('about_text', rich(cfg.about_text), 'About the garage…').replace('data-rich=', 'data-cfgrich=')}</div>
+    <div class="thumbs thumbs--edit about__imgs" data-slug="site">${photoTiles((draft.site || []).filter(i => /^about/i.test(i.name)), 'site', false)}</div>`;
+  bar();
+}
+
+function bar() {
+  let el = $('#adminbar');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'adminbar';
+    el.innerHTML = `<strong>Editing</strong>
+      <span class="fmt" aria-label="Text formatting">
+        <button type="button" data-fmt="bold" title="Bold"><b>B</b></button><button type="button" data-fmt="italic" title="Italic"><i>I</i></button>
+        <button type="button" data-fmt="mark" title="Highlight"><mark>H</mark></button><button type="button" data-fmt="link" title="Add a link">Link</button>
+        <button type="button" data-fmt="unlink" title="Remove link">Unlink</button>
+        <span class="fmt__url" hidden><input type="url" placeholder="https://…" aria-label="Link address"><button type="button" data-fmt="link-ok">Add</button></span>
+      </span>
+      <span class="adminbar__status" role="status"></span>
+      <button type="button" data-bar="discard" data-confirm>Discard changes</button><button type="button" data-bar="save" class="is-main">Save</button><button type="button" data-bar="exit">Exit</button>`;
+    document.body.append(el);
+    // keep the text selection while a formatting button is pressed
+    el.addEventListener('mousedown', e => { if (e.target.closest('[data-fmt]') && !e.target.closest('input')) e.preventDefault(); });
+    el.addEventListener('click', onBar);
+    $('.fmt__url input', el).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); format('link-ok'); } });
+  }
+  status();
+}
+
+function status(msg) {
+  const el = $('#adminbar');
+  if (!el) return;
+  $('.adminbar__status', el).textContent = msg || busy || (dirty ? 'Unsaved changes' : 'All changes saved');
+  $('[data-bar="save"]', el).disabled = !!busy || !dirty;
+  $('[data-bar="discard"]', el).disabled = !!busy || !dirty;
+  el.classList.toggle('is-dirty', dirty);
+}
+function alertBar(msg) { state.editing ? status(msg) : console.warn(msg); }
+function touch() { dirty = true; status(); }
+
+/** Destructive buttons need a second click within 4 seconds. Returns true on the confirming click. */
+function confirmed(btn) {
+  if (armed === btn) { armed = null; return true; }
+  if (armed) disarm();
+  armed = btn; btn.dataset.label = btn.innerHTML; btn.textContent = 'Sure?'; btn.classList.add('is-armed');
+  setTimeout(() => { if (armed === btn) disarm(); }, 4000);
+  return false;
+}
+function disarm() { if (armed) { armed.innerHTML = armed.dataset.label; armed.classList.remove('is-armed'); armed = null; } }
+
+/* ---------- formatting ---------- */
+
+const richOf = node => (node?.nodeType === 1 ? node : node?.parentElement)?.closest('[data-rich], [data-cfgrich]');
+function syncRich(box) {
+  const html = cleanHtml(box.innerHTML, 'inline' in box.dataset);
+  if (box.dataset.cfgrich) draft.config[box.dataset.cfgrich] = html;
+  else bikeOf(box)[box.dataset.rich] = html;
+  touch();
+}
+
+function format(cmd) {
+  const sel = getSelection();
+  const urlBox = $('.fmt__url');
+  if (cmd === 'link-ok') {
+    let url = $('input', urlBox).value.trim();
+    if (url && !/^(https?:\/\/|mailto:)/i.test(url)) url = 'https://' + url;
+    urlBox.hidden = true;
+    if (!savedRange || !url) return;
+    sel.removeAllRanges(); sel.addRange(savedRange);
+    document.execCommand('createLink', false, url);
+    const box = richOf(savedRange.commonAncestorContainer);
+    savedRange = null;
+    if (box) syncRich(box);
+    return;
+  }
+  const box = sel.rangeCount ? richOf(sel.anchorNode) : null;
+  if (!box) { status('Click into a text first, then format.'); return; }
+  if (cmd === 'link') {
+    if (sel.isCollapsed) { status('Select the words to turn into a link first.'); return; }
+    savedRange = sel.getRangeAt(0).cloneRange();
+    urlBox.hidden = false;
+    const input = $('input', urlBox); input.value = ''; input.focus();
+    return;
+  }
+  document.execCommand('styleWithCSS', false, false);
+  if (cmd === 'mark') {
+    const start = sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement;
+    const on = start.closest('mark, [style*="background"]');
+    if (on && on !== box && box.contains(on)) { // already highlighted: take it off
+      if (/^(MARK|SPAN)$/.test(on.tagName)) on.replaceWith(...on.childNodes); else on.style.backgroundColor = '';
+    }
+    else if (!sel.isCollapsed) { document.execCommand('styleWithCSS', false, true); document.execCommand('hiliteColor', false, '#fff1a3'); document.execCommand('styleWithCSS', false, false); }
+  } else document.execCommand(cmd, false, null);
+  syncRich(box);
+}
+
+/* ---------- events ---------- */
+
+const bikeOf = el => draft.bikes.find(b => b.slug === el.closest('[data-slug]')?.dataset.slug);
+const slugify = s => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'bike';
+
+document.addEventListener('input', e => {
+  if (!state.editing) return;
+  const t = e.target;
+  if (t.dataset.cfg) { draft.config[t.dataset.cfg] = t.value; touch(); }
+  else if (t.dataset.rich || t.dataset.cfgrich) syncRich(t);
+  else if (t.dataset.f === 'engine' && t.value === '__new') {
+    const input = document.createElement('input');
+    input.className = 'ed'; input.dataset.f = 'engine'; input.dataset.newEngine = '1'; input.placeholder = 'New engine type';
+    t.replaceWith(input); input.focus();
+  } else if (t.dataset.f && bikeOf(t)) { bikeOf(t)[t.dataset.f] = t.value; touch(); }
+});
+
+document.addEventListener('change', e => {
+  if (!state.editing) return;
+  const t = e.target;
+  if (t.dataset.newEngine) { // a newly typed engine type joins the list every bike's dropdown offers
+    const v = t.value.trim();
+    if (v && !list(draft.config.engine_types).some(o => same(o, v))) draft.config.engine_types = [...list(draft.config.engine_types), v].join(', ');
+    bikeOf(t).engine = v; touch(); render();
+  }
+  if (t.dataset.cfg === 'engine_types') render();
+  if (t.dataset.upload) upload(t);
+});
+
+document.addEventListener('keydown', e => {
+  if (!state.editing) return;
+  const t = e.target;
+  if (e.key === 'Enter' && t.closest?.('[data-inline]')) e.preventDefault();
+  if ((e.key === 'Enter' || e.key === ',') && 'tagAdd' in (t.dataset || {})) {
+    e.preventDefault();
+    const b = bikeOf(t), v = t.value.trim().replace(/,/g, '');
+    if (v && !list(b.tags).some(x => same(x, v))) { b.tags = [...list(b.tags), v].join(', '); touch(); render(); $(`[data-slug="${b.slug}"] [data-tag-add]`)?.focus(); }
+  }
+  if (e.key === 'Enter' && 'colorName' in (t.dataset || {})) { e.preventDefault(); t.parentElement.querySelector('[data-act="color-add"]').click(); }
+});
+
+// pasted text comes in plain, so Word or web styling never reaches the sheet
+document.addEventListener('paste', e => {
+  if (!state.editing || !richOf(e.target)) return;
+  e.preventDefault();
+  document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain'));
+});
+
+document.addEventListener('submit', e => {
+  if (!state.editing || !e.target.classList.contains('addbike')) return;
+  e.preventDefault();
+  const name = e.target.name.value.trim();
+  if (!name) return;
+  let slug = slugify(name), n = 2;
+  while (draft.bikes.some(b => b.slug === slug)) slug = `${slugify(name)}-${n++}`;
+  draft.bikes.push({ slug, name, model: '', engine: '', built: '', weight: '', colors: '', press: '', shows: '', tags: '', description: '', visible: true, images: [] });
+  touch(); render();
+  $(`[data-slug="${slug}"]`)?.scrollIntoView({ block: 'center' });
+});
+
+document.addEventListener('click', e => {
+  if (!state.editing) return;
+  const btn = e.target.closest('[data-act]');
+  if (!btn) return;
+  const act = btn.dataset.act, b = bikeOf(btn), i = draft.bikes.indexOf(b);
+  if ('confirm' in btn.dataset && !confirmed(btn)) return;
+  const imgs = btn.closest('[data-slug]')?.dataset.slug === 'site' ? draft.site : b?.images;
+  const id = btn.closest('.tile')?.dataset.id, k = imgs ? imgs.findIndex(im => im.id === id) : -1;
+
+  if (act === 'up' || act === 'down') { const j = act === 'up' ? i - 1 : i + 1; [draft.bikes[i], draft.bikes[j]] = [draft.bikes[j], draft.bikes[i]]; }
+  else if (act === 'hide') b.visible = b.visible === false;
+  else if (act === 'del') draft.bikes.splice(i, 1); // its photo folder stays in Drive
+  else if (act === 'tag-del') b.tags = list(b.tags).filter(t => !same(t, btn.dataset.v)).join(', ');
+  else if (act === 'color-del') b.colors = list(b.colors).filter((c, n) => n !== +btn.dataset.v).join(', ');
+  else if (act === 'color-add') {
+    const wrap = btn.parentElement, hex = $('input[type=color]', wrap).value, name = $('[data-color-name]', wrap).value.trim().replace(/[,#]/g, '');
+    if (!name) { status('Give the color a name, then Add.'); $('[data-color-name]', wrap).focus(); return; }
+    b.colors = [...list(b.colors), `${name} ${hex}`].join(', ');
+  } else if (act === 'img-left' || act === 'img-right') {
+    const j = act === 'img-left' ? k - 1 : k + 1;
+    [imgs[k], imgs[j]] = [imgs[j], imgs[k]];
+    b.reordered = true;
+  } else if (act === 'img-del') { removePhoto(imgs, k); return; }
+  else return;
+  touch(); render();
+});
+
+function onBar(e) {
+  const fmt = e.target.closest('[data-fmt]');
+  if (fmt) { format(fmt.dataset.fmt); return; }
+  const btn = e.target.closest('[data-bar]');
+  if (!btn) return;
+  if (btn.dataset.bar === 'save') save();
+  if (btn.dataset.bar === 'discard' && confirmed(btn)) { draft = clone(state.site); dirty = false; render(); }
+  if (btn.dataset.bar === 'exit') {
+    if (dirty && !confirmed(btn)) { status('Unsaved changes will be lost. Click Exit again to leave.'); return; }
+    close();
+  }
+}
+
+/* ---------- saving and photos ---------- */
+
+async function save() {
+  if (busy) return;
+  busy = 'Saving…'; status();
+  const imageOrder = {};
+  draft.bikes.forEach(b => { if (b.reordered) imageOrder[b.slug] = b.images.filter(im => im.id).map(im => im.id); });
+  const bikes = draft.bikes.map(({ images, reordered, ...b }) => b);
+  try {
+    const { site } = await api('save', { config: draft.config, bikes, imageOrder });
+    state.site = site; draft = clone(site); dirty = false; busy = '';
+    render();
+  } catch (err) { busy = ''; status(`Not saved: ${err.message}`); }
+}
+
+/** Shrinks big camera files in the browser (longest side 2400 px) before they go to Drive. */
+async function shrink(file) {
+  const asData = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
+    if (scale === 1 && file.size < 1.5e6 && /^image\/(jpeg|png|webp)$/.test(file.type)) return { mime: file.type, data: await asData(file) };
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.88));
+    return { mime: 'image/jpeg', data: await asData(blob) };
+  } catch { return { mime: file.type, data: await asData(file) }; } // a format the browser cannot draw: send as is
+}
+
+async function upload(input) {
+  const slug = input.dataset.upload, files = [...input.files];
+  input.value = '';
+  if (busy || !files.length) return;
+  const target = () => (slug === 'site' ? (draft.site = draft.site || []) : draft.bikes.find(b => b.slug === slug)?.images);
+  let done = 0, failed = '';
+  for (const file of files) {
+    busy = `Uploading photo ${done + 1} of ${files.length}…`; status();
+    try {
+      const { image } = await api('upload', { slug, prefix: 'about', ...(await shrink(file)) });
+      target()?.push(image);
+      // photos are saved to Drive at once, so the last-saved copy gets them too
+      const saved = slug === 'site' ? (state.site.site = state.site.site || []) : state.site.bikes.find(b => b.slug === slug)?.images;
+      saved?.push(image);
+      done++;
+    } catch (err) { failed = `${file.name}: ${err.message}`; break; }
+  }
+  busy = '';
+  render();
+  status(failed ? `Stopped after ${done} of ${files.length}. ${failed}` : `${done} photo${done === 1 ? '' : 's'} added to Drive.${slug !== 'site' && !state.site.bikes.some(b => b.slug === slug) ? ' Save to keep the new bike.' : ''}`);
+}
+
+async function removePhoto(imgs, k) {
+  if (busy || k < 0) return;
+  const im = imgs[k];
+  busy = 'Removing photo…'; status();
+  try {
+    await api('deleteImage', { id: im.id });
+    imgs.splice(k, 1);
+    [state.site.site || [], ...state.site.bikes.map(b => b.images || [])].forEach(l => { const n = l.findIndex(x => x.id === im.id); if (n > -1) l.splice(n, 1); });
+    busy = ''; render(); status('Photo moved to the Drive trash.');
+  } catch (err) { busy = ''; status(`Not removed: ${err.message}`); }
+}

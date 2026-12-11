@@ -1,3 +1,2 @@
-// The one value to fill in: the Apps Script web app URL (ends in /exec).
-// While it is empty the site shows data/fallback.json, a snapshot kept in the repo.
-export const API_URL = '';
+// The Apps Script web app URL (ends in /exec). Leave empty to show data/fallback.json only.
+export const API_URL = 'https://script.google.com/macros/s/AKfycbx7YtBBt_-McmyGVvuLfvmkYrC-AqzlXHguinMETmiPsWWq08HEZ6oTcLjCyEbUCqBNVw/exec';

@@ -1,18 +1,22 @@
 /**
  * Blunk's Garage API (Google Apps Script web app).
  *
- * Read-only: the site calls this with a plain GET and gets back the Config and
- * Bikes tabs plus the image files found in Drive. No sign-in for visitors.
+ * GET  = read-only: the Config and Bikes tabs plus the image files found in Drive.
+ *        No sign-in for visitors.
+ * POST = the editor (triple-click the map on the site). Every POST must carry the
+ *        passcode stored in Project Settings > Script properties > ADMIN_PASSCODE.
  *
  * Master copy lives in the repo at backend/Code.gs. Paste it into the Apps
- * Script editor, run authorize() once, then Deploy > New deployment > Web app
- * (Execute as: Me, Who has access: Anyone).
+ * Script editor, run authorize() once, then Deploy > Manage deployments > edit >
+ * New version (Execute as: Me, Who has access: Anyone).
  */
 
 var SHEET_ID = '1371wSScajnVecEvNOq5V3LQquVI9coOsvqYGucQ3_yM';
 var IMAGES_FOLDER_ID = '1WQ95qV__LaY7syWmsUKQrKrKUssiMb2r';
 var CACHE_KEY = 'site-v1';
-var CACHE_SECONDS = 300; // sheet and Drive edits show up within 5 minutes
+var CACHE_SECONDS = 300; // hand edits to the sheet or Drive show up within 5 minutes; editor saves show at once
+var BIKE_COLUMNS = ['order', 'slug', 'name', 'model', 'engine', 'built', 'weight', 'colors', 'press', 'shows', 'tags', 'description', 'visible'];
+var MAX_FAILS = 8; // wrong passcodes allowed per 10 minutes
 
 function doGet(e) {
   var fresh = e && e.parameter && e.parameter.fresh;
@@ -25,17 +29,19 @@ function doGet(e) {
   return ContentService.createTextOutput(json).setMimeType(ContentService.MimeType.JSON);
 }
 
-function buildSite_() {
+function buildSite_(includeHidden) {
   var ss = SpreadsheetApp.openById(SHEET_ID);
   var config = {};
   rows_(ss, 'Config').forEach(function (r) { if (r.key) config[r.key] = r.value; });
 
   var folders = imageFolders_();
   var bikes = rows_(ss, 'Bikes')
-    .filter(function (b) { return b.slug && b.name && String(b.visible).toUpperCase() !== 'FALSE'; })
+    .filter(function (b) { return b.slug && (includeHidden || (b.name && String(b.visible).toUpperCase() !== 'FALSE')); })
     .sort(function (a, b) { return (parseFloat(a.order) || 0) - (parseFloat(b.order) || 0); })
     .map(function (b) {
-      delete b.visible;
+      if (!b.engine && b.family) b.engine = b.family; // column was called "family" before the editor
+      delete b.family;
+      if (includeHidden) b.visible = String(b.visible).toUpperCase() !== 'FALSE'; else delete b.visible;
       b.images = folders[b.slug] ? listImages_(folders[b.slug]) : [];
       return b;
     });
@@ -81,6 +87,145 @@ function listImages_(folder) {
   }
   out.sort(function (a, b) { return a.name.localeCompare(b.name, 'en', { numeric: true, sensitivity: 'base' }); });
   return out;
+}
+
+/* ---------- editor (POST) ---------- */
+
+function doPost(e) {
+  var out;
+  try {
+    var req = JSON.parse(e.postData.contents);
+    checkPasscode_(req.passcode);
+    var lock = LockService.getScriptLock();
+    lock.waitLock(25000);
+    try {
+      if (req.action === 'login') out = { ok: true, site: buildSite_(true) };
+      else if (req.action === 'save') out = save_(req);
+      else if (req.action === 'upload') out = upload_(req);
+      else if (req.action === 'deleteImage') out = deleteImage_(req);
+      else throw new Error('Unknown action');
+    } finally { lock.releaseLock(); }
+  } catch (err) {
+    out = { ok: false, error: String(err.message || err) };
+  }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function checkPasscode_(given) {
+  var real = PropertiesService.getScriptProperties().getProperty('ADMIN_PASSCODE');
+  if (!real) throw new Error('Editing is off: add ADMIN_PASSCODE under Project Settings > Script properties.');
+  var cache = CacheService.getScriptCache();
+  var fails = parseInt(cache.get('fails') || '0', 10);
+  if (fails >= MAX_FAILS) throw new Error('Too many wrong passcodes. Try again in 10 minutes.');
+  if (String(given || '') !== real) {
+    cache.put('fails', String(fails + 1), 600);
+    throw new Error('Wrong passcode.');
+  }
+}
+
+/** Sheets would run a cell starting with = + - @ as a formula; keep it as text. */
+function cell_(v) {
+  v = v === null || v === undefined ? '' : String(v);
+  return /^[=+\-@]/.test(v) ? "'" + v : v;
+}
+
+function save_(req) {
+  var ss = SpreadsheetApp.openById(SHEET_ID);
+
+  // Config: update the value of each key sent, append keys the sheet does not have yet
+  var cfg = req.config || {};
+  var csh = ss.getSheetByName('Config');
+  var keys = csh.getRange(1, 1, Math.max(csh.getLastRow(), 1), 1).getDisplayValues().map(function (r) { return r[0].trim(); });
+  Object.keys(cfg).forEach(function (k) {
+    if (!/^[a-z0-9_]+$/.test(k)) return;
+    var i = keys.indexOf(k);
+    if (i < 0) { csh.appendRow([k, cell_(cfg[k]), '']); keys.push(k); }
+    else csh.getRange(i + 1, 2).setValue(cell_(cfg[k]));
+  });
+
+  // Bikes: rewrite every row from what the editor sent, keeping any extra columns by slug
+  if (Array.isArray(req.bikes)) {
+    var sh = ss.getSheetByName('Bikes');
+    var lastCol = Math.max(sh.getLastColumn(), 1);
+    var head = sh.getRange(1, 1, 1, lastCol).getDisplayValues()[0].map(function (h) { return h.trim().toLowerCase(); });
+    var fam = head.indexOf('family');
+    if (fam > -1 && head.indexOf('engine') < 0) head[fam] = 'engine';
+    BIKE_COLUMNS.forEach(function (c) { if (head.indexOf(c) < 0) head.push(c); });
+    var old = {};
+    rows_(ss, 'Bikes').forEach(function (r) { old[r.slug] = r; });
+    var seen = {};
+    var rows = req.bikes.filter(function (b) {
+      b.slug = String(b.slug || '').toLowerCase().replace(/[^a-z0-9-]/g, '');
+      if (!b.slug || seen[b.slug]) return false;
+      return (seen[b.slug] = true);
+    }).map(function (b, i) {
+      return head.map(function (h) {
+        if (h === 'order') return i + 1;
+        if (h === 'visible') return b.visible === false ? 'FALSE' : 'TRUE';
+        if (BIKE_COLUMNS.indexOf(h) > -1) return cell_(b[h]);
+        return cell_((old[b.slug] || {})[h]);
+      });
+    });
+    sh.getRange(1, 1, 1, head.length).setValues([head]);
+    if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, Math.max(lastCol, head.length)).clearContent();
+    if (rows.length) sh.getRange(2, 1, rows.length, head.length).setValues(rows);
+  }
+
+  // Photo order is the file name order, so reordering renames: slug-01, slug-02, ...
+  var order = req.imageOrder || {};
+  var folders = imageFolders_();
+  Object.keys(order).forEach(function (slug) {
+    var folder = folders[slug];
+    if (!folder) return;
+    var byId = {};
+    var it = folder.getFiles();
+    while (it.hasNext()) { var f = it.next(); byId[f.getId()] = f; }
+    order[slug].forEach(function (id, i) {
+      var f = byId[id];
+      if (!f) return;
+      var ext = (f.getName().match(/\.[a-z0-9]+$/i) || ['.jpg'])[0].toLowerCase();
+      var name = slug + '-' + ('0' + (i + 1)).slice(-2) + ext;
+      if (f.getName() !== name) f.setName(name);
+    });
+  });
+
+  SpreadsheetApp.flush();
+  clearCache();
+  return { ok: true, site: buildSite_(true) };
+}
+
+function upload_(req) {
+  var slug = String(req.slug || '').toLowerCase().replace(/[^a-z0-9-]/g, '');
+  if (!slug) throw new Error('Missing folder');
+  if (!/^image\/(jpeg|png|webp|gif)$/.test(req.mime)) throw new Error('Only JPEG, PNG, WebP or GIF images can be uploaded.');
+  var bytes = Utilities.base64Decode(req.data);
+  if (bytes.length > 12 * 1024 * 1024) throw new Error('Image is over 12 MB.');
+  var folders = imageFolders_();
+  var folder = folders[slug] || DriveApp.getFolderById(IMAGES_FOLDER_ID).createFolder(slug);
+  var max = 0;
+  var it = folder.getFiles();
+  while (it.hasNext()) { var m = it.next().getName().match(/-(\d+)\.[a-z0-9]+$/i); if (m) max = Math.max(max, parseInt(m[1], 10)); }
+  var ext = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif' }[req.mime];
+  var prefix = slug === 'site' ? String(req.prefix || 'about').toLowerCase().replace(/[^a-z0-9]/g, '') : slug;
+  var name = prefix + '-' + ('0' + (max + 1)).slice(-2) + ext;
+  var file = folder.createFile(Utilities.newBlob(bytes, req.mime, name));
+  clearCache();
+  return { ok: true, image: { id: file.getId(), name: name } };
+}
+
+/** Moves a photo to the Drive trash (recoverable for 30 days). Only files inside the images folder. */
+function deleteImage_(req) {
+  var file = DriveApp.getFileById(String(req.id));
+  var ok = false;
+  var parents = file.getParents();
+  while (parents.hasNext()) {
+    var gp = parents.next().getParents();
+    while (gp.hasNext()) if (gp.next().getId() === IMAGES_FOLDER_ID) ok = true;
+  }
+  if (!ok) throw new Error('That file is not one of the site photos.');
+  file.setTrashed(true);
+  clearCache();
+  return { ok: true };
 }
 
 /* ---------- run these from the editor ---------- */

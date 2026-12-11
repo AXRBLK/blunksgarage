@@ -13,7 +13,8 @@
   "logo_view": "stacked",
   "about_title": "A bit on Blunk's Garage",
   "about_text": "My motorcycle obsession started in the late 60s when my brother managed a motocross track in Pittsburg, KS. I was cheap labor and he had me flag on the corner that had the most crashes. (That’s why I wear hearing aids today). I have ridden the woods of Colorado on a WR Husky, and a KDX Kawasaki — I rode to [Prudhoe Bay](https://en.wikipedia.org/wiki/Prudhoe_Bay,_Alaska) Alaska and cross country (the long way) on a R1200 GS.\n\nTwo years or so ago, I retired after working 30 years for a German car company… that’s when I was able to dedicate a lot of time to my GS airhead hobby. I took over the garage, and with my last bonus (thanks to my wife) equipped it with some basic fabrication tools, welders and the like. For fun, I have called it Blunk’s Garage as my grandfather and his brothers had a Blunk’s Garage in 1929 in Oxford, KS.\n\nJ. Blunk, 2019",
-  "footer_text": ""
+  "footer_text": "",
+  "engine_types": "R100, R80, R65"
  },
  "bikes": [
   {
@@ -21,7 +22,6 @@
    "slug": "beast",
    "name": "Beast",
    "model": "1988 BMW R100GS",
-   "family": "R100",
    "built": "2021",
    "weight": "365lbs",
    "press": "Bikebound | https://www.bikebound.com/2021/11/30/beast/",
@@ -73,14 +73,15 @@
      "src": "https://freight.cargo.site/w/1600/q/75/i/O2252972072967019669854682052324/BMW-R100GS-Restomod-6.jpg",
      "name": "beast-11.jpg"
     }
-   ]
+   ],
+   "engine": "R100",
+   "colors": ""
   },
   {
    "order": "2",
    "slug": "silver-wasp",
    "name": "Silver Wasp",
    "model": "BMW R100",
-   "family": "R100",
    "built": "2020",
    "weight": "365lbs",
    "press": "Bikebound | https://www.bikebound.com/2020/02/25/silver-wasp/",
@@ -152,14 +153,15 @@
      "src": "https://freight.cargo.site/w/1600/q/75/i/T2252951982618048992782017066724/BMW-RT-Scrambler-1.jpg",
      "name": "silver-wasp-16.jpg"
     }
-   ]
+   ],
+   "engine": "R100",
+   "colors": ""
   },
   {
    "order": "3",
    "slug": "bride-of-franky",
    "name": "Bride of Franky",
    "model": "1988 BMW R100GS",
-   "family": "R100",
    "built": "2019",
    "weight": "365lbs",
    "press": "",
@@ -187,14 +189,15 @@
      "src": "https://freight.cargo.site/w/1600/q/75/i/G2252932141300123310788298897124/Screenshot-2025-03-11-at-2.27.44PM.png",
      "name": "bride-of-franky-05.png"
     }
-   ]
+   ],
+   "engine": "R100",
+   "colors": ""
   },
   {
    "order": "4",
    "slug": "franky",
    "name": "Franky",
    "model": "1988 BMW R100GS",
-   "family": "R100",
    "built": "2019",
    "weight": "365lbs",
    "press": "Bikebound | https://www.bikebound.com/2019/03/11/bmw-r100gs-restomod/",
@@ -230,14 +233,15 @@
      "src": "https://freight.cargo.site/w/1600/q/75/i/I2252913794611189457037290862308/BMW-GS-Airhead-Restomod-11.jpg",
      "name": "franky-07.jpg"
     }
-   ]
+   ],
+   "engine": "R100",
+   "colors": ""
   },
   {
    "order": "5",
    "slug": "norma",
    "name": "Norma",
    "model": "1983 BMW R80RT",
-   "family": "R80",
    "built": "2020",
    "weight": "365lbs",
    "press": "Bikebound | https://www.bikebound.com/2020/12/11/bmw-r80rt-scrambler/",
@@ -277,14 +281,15 @@
      "src": "https://freight.cargo.site/w/1600/q/75/i/D2252962564685020596634849343204/BMW-R80-Scrambler-10.jpg",
      "name": "norma-08.jpg"
     }
-   ]
+   ],
+   "engine": "R80",
+   "colors": ""
   },
   {
    "order": "6",
    "slug": "valhalla",
    "name": "Valhalla",
    "model": "1986 BMW R65",
-   "family": "R65",
    "built": "2019",
    "weight": "?",
    "press": "Bikebound | https://www.bikebound.com/2019/04/11/bmw-r65-valhalla/",
@@ -332,7 +337,9 @@
      "src": "https://freight.cargo.site/w/1600/q/75/i/W2252944918603426662372611684068/BMW-R65-Custom-Scrambler-9.jpg",
      "name": "valhalla-10.jpg"
     }
-   ]
+   ],
+   "engine": "R65",
+   "colors": ""
   }
  ],
  "site": [
