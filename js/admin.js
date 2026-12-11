@@ -133,7 +133,9 @@ function bikeRow(b, i) {
           <input class="ed ed--date" type="date" data-press="date" value="${esc(it.date || g.date)}" aria-label="Date published">
           <input class="ed ed--url" type="url" data-press="url" value="${esc(it.url)}" placeholder="https://\u2026" aria-label="Link">
           <button type="button" data-act="press-refresh" title="Look the link up again">&#8635;</button>${twoStep('press-del', '&times;', 'Remove this link')}</div>`; }).join('')}
-        <div class="pressed__add"><input class="ed" type="url" placeholder="Paste or drop an article link here, then press Enter" aria-label="Add a press link" data-press-add><button type="button" data-act="press-add">Add</button></div>
+        ${!press(b.press).length || b.addingPress
+          ? `<div class="pressed__add"><span class="press__ico"></span><input class="ed ed--url" type="url" placeholder="Paste an article link" aria-label="Paste an article link" data-press-add></div>`
+          : `<button type="button" class="pressed__more" data-act="press-more" title="Add another article" aria-label="Add another article">+</button>`}
       </div>
     </div>
     <div class="bike-row__tags"><h3>${esc(draft.config.tags_label || 'Category')}</h3>
@@ -270,6 +272,8 @@ document.addEventListener('change', e => {
     bikeOf(t).engine = v; touch(); render();
   }
   if (t.dataset.cfg === 'engine_types') render();
+  if ('pressAdd' in t.dataset && t.value.trim()) addPress(t); // typed rather than pasted: looked up on leaving the field
+  if (t.dataset.press === 'url' && t.value.trim()) lookUp(bikeOf(t), +t.closest('[data-k]').dataset.k);
   if (t.dataset.upload) upload(t);
 });
 
@@ -289,7 +293,12 @@ document.addEventListener('keydown', e => {
 
 // pasted text comes in plain, so Word or web styling never reaches the sheet
 document.addEventListener('paste', e => {
-  if (!state.editing || !richOf(e.target)) return;
+  if (!state.editing) return;
+  const t = e.target;
+  // a link pasted into a press row is looked up straight away, once the paste has landed in the field
+  if ('pressAdd' in (t.dataset || {})) { setTimeout(() => addPress(t)); return; }
+  if (t.dataset?.press === 'url') { const b = bikeOf(t), k = +t.closest('[data-k]').dataset.k; setTimeout(() => lookUp(b, k)); return; }
+  if (!richOf(t)) return;
   e.preventDefault();
   document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain'));
 });
@@ -329,7 +338,7 @@ document.addEventListener('click', e => {
     [imgs[k], imgs[j]] = [imgs[j], imgs[k]];
     b.reordered = true;
   } else if (act === 'img-del') { removePhoto(imgs, k); return; }
-  else if (act === 'press-add') { addPress($('[data-press-add]', btn.parentElement)); return; }
+  else if (act === 'press-more') { b.addingPress = true; render(); $(`[data-slug="${b.slug}"] [data-press-add]`)?.focus(); return; }
   else if (act === 'press-refresh') { lookUp(b, +btn.closest('[data-k]').dataset.k); return; }
   else if (act === 'press-del') b.press = pressText(press(b.press).filter((x, n) => n !== +btn.closest('[data-k]').dataset.k));
   else return;
@@ -365,6 +374,9 @@ function addPress(box) {
   if (!url) return;
   if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
   const b = bikeOf(box), items = press(b.press), g = pressGuess(url);
+  if (!b || items.some(i => i.url === url)) return; // paste and Enter can both fire: add once
+  box.value = '';
+  b.addingPress = false;
   items.push({ title: g.host, url, date: g.date, icon: '' });
   b.press = pressText(items);
   touch(); render();
@@ -399,7 +411,7 @@ async function save() {
   busy = 'Saving…'; status();
   const imageOrder = {};
   draft.bikes.forEach(b => { if (b.reordered) imageOrder[b.slug] = b.images.filter(im => im.id).map(im => im.id); });
-  const bikes = draft.bikes.map(({ images, reordered, ...b }) => b);
+  const bikes = draft.bikes.map(({ images, reordered, addingPress, ...b }) => b);
   try {
     const { site } = await api('save', { config: draft.config, bikes, imageOrder });
     state.site = site; draft = clone(site); dirty = false; busy = '';

@@ -306,7 +306,9 @@ select.ed { width: auto; min-width: 8em; }
 .pressed__item button { grid-row: 1; }
 .pressed__item [data-act="press-refresh"] { grid-column: 4; }
 .pressed__item [data-act="press-del"] { grid-column: 5; }
-.pressed__add { display: flex; gap: 6px; }
+.pressed__add { display: grid; grid-template-columns: 18px 1fr; gap: 6px; align-items: center; }
+.pressed__add .ed--url { font: 0.85rem var(--mono); }
+.is-edit .pressed__more { margin-left: 24px; width: 34px; padding: 3px 0; font-size: 18px; line-height: 1.1; }
 
 /* ---------- handwritten name on the sign logo, and the number plate in the corner ---------- */
 .logo__hand { fill: var(--black); overflow: visible; }
