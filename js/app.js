@@ -1,6 +1,6 @@
 import { API_URL } from './config.js';
 // Bumped with each change to the editor or cutout code, so browsers fetch the new files instead of a cached copy.
-export const BUILD = '20261211a';
+export const BUILD = '20261211b';
 import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -301,8 +301,9 @@ function placeTip() {
   const tip = $('#tip');
   if (!tipFor || !tipFor.isConnected) { tip.hidden = true; tipFor = null; return; }
   const r = tipFor.getBoundingClientRect();
-  tip.style.left = `${Math.min(innerWidth - 8, Math.max(8, r.left + r.width / 2))}px`;
-  tip.style.top = `${r.top}px`;
+  const half = tip.offsetWidth / 2 + 8, h = tip.offsetHeight + 12;
+  tip.style.left = `${Math.min(innerWidth - half, Math.max(half, r.left + r.width / 2))}px`;
+  tip.style.top = `${r.top - h < 0 ? r.bottom + h : r.top}px`; // no room above (top row of the grid): under the bike
   tipLoop = requestAnimationFrame(placeTip);
 }
 function setTip(b) {
@@ -333,12 +334,47 @@ function bikeGrid(bikes) {
   const key = bikes.map(b => `${b.slug}:${b.cutout.id}${b.cutout.v || ''}:${b.cutout_flip || ''}:${cutStyle(b)}:${b.name}`).join('|') + '@' + state.open;
   g.hidden = !bikes.length;
   if (bikes.length) rowLoading(false);
-  if (key === gridKey) return;
+  if (key === gridKey) { fitGrid(); return; }
   gridKey = key;
-  g.style.setProperty('--cols', Math.min(4, Math.max(2, Math.ceil(Math.sqrt(bikes.length)))));
   g.innerHTML = bikes.map(b => `<button type="button" class="gridbike${b.slug === state.open ? ' is-on' : ''}" data-open="${esc(b.slug)}" data-tip="${esc(b.name)}" data-line="${esc(modelLine(b))}" data-built="${esc(builtOf(b).year)}" data-built-word="${builtOf(b).word}" aria-label="${esc([b.name, modelLine(b)].filter(Boolean).join(', '))}" aria-expanded="${b.slug === state.open}">
       <img src="${esc(cutSrc(b))}" alt="" draggable="false" style="${cutStyle(b)}"${/^(yes|true|1)$/i.test(b.cutout_flip || '') ? ' class="is-flipped"' : ''}></button>`).join('');
+  fitGrid(); setTimeout(fitGrid, 400); // again once the logo and fonts have settled
 }
+
+/**
+ * The grid takes the whole header (no photo in this view): either the space right of the logo or the space below it,
+ * whichever lets the bikes be bigger, with as many columns as gives each bike the most room. Phones: full width, in the flow.
+ */
+function fitGrid() {
+  const g = $('#grid'), top = $('#top');
+  if (!g || g.hidden || document.body.dataset.view !== 'grid') return;
+  const n = g.children.length, gap = 10, ratio = 0.62;
+  if (!n) return;
+  const best = (w, h) => {
+    let out = { cell: 0, cols: 1 };
+    for (let c = 1; c <= n; c++) {
+      const r = Math.ceil(n / c), cell = Math.min((w - (c - 1) * gap) / c, (h - (r - 1) * gap) / r / ratio);
+      if (cell > out.cell) out = { cell, cols: c };
+    }
+    return out;
+  };
+  if (innerWidth <= 620) {
+    const w = top.clientWidth - 2 * parseFloat(getComputedStyle(top).paddingLeft), f = best(w, innerHeight * 0.72);
+    Object.assign(g.style, { left: '', top: '', width: '', height: '' });
+    g.style.setProperty('--cols', f.cols); g.style.setProperty('--cell', `${Math.floor(Math.min(f.cell, 260))}px`);
+    return;
+  }
+  const cs = getComputedStyle(top), pad = parseFloat(cs.paddingLeft), pt = parseFloat(cs.paddingTop), tr = top.getBoundingClientRect();
+  const parts = [$('#logo'), $('#welcome')].filter(el => el && el.offsetHeight).map(el => el.getBoundingClientRect());
+  const right = Math.max(...parts.map(r => r.right)) - tr.left, bottom = Math.max(...parts.map(r => r.bottom)) - tr.top;
+  const side = { x: right + 28, y: pt, w: tr.width - pad - right - 28, h: tr.height - pt - pad };
+  const below = { x: pad, y: bottom + 18, w: tr.width - 2 * pad, h: tr.height - bottom - 18 - pad };
+  const a = best(side.w, side.h), b = best(below.w, below.h), use = a.cell >= b.cell ? [side, a] : [below, b];
+  const [box, f] = use, cell = Math.floor(Math.min(f.cell, 380));
+  Object.assign(g.style, { left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px`, height: `${box.h}px` });
+  g.style.setProperty('--cols', f.cols); g.style.setProperty('--cell', `${cell}px`);
+}
+addEventListener('resize', () => fitGrid());
 
 // moving the row by hand: drag (mouse or finger), sideways wheel or trackpad, arrow keys, chevrons.
 // Each pauses the roll, which picks up again two seconds after the last touch. A drag is not a click.
