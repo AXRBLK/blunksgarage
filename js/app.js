@@ -293,6 +293,9 @@ addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX -
 addEventListener('pointerup', () => { if (drag && drag.moved) { const stop = ev => { ev.stopPropagation(); ev.preventDefault(); }; addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => removeEventListener('click', stop, { capture: true }), 50); } drag = null; });
 
 function pills(cfg) {
+  // button_style in Config: poster (cream blocks), night (dark blocks, extruded letters) or enamel (blue sign)
+  const look = new URLSearchParams(location.search).get('buttons') || cfg.button_style || 'poster';
+  document.body.dataset.buttons = ['poster', 'night', 'enamel'].includes(look) ? look : 'poster';
   const pl = $('#plate'), on = String(cfg.corner_plate || 'on').toLowerCase() !== 'off';
   pl.hidden = !on;
   if (on) pl.innerHTML = plate(cfg);

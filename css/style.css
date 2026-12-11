@@ -464,3 +464,24 @@ a.pill:active { transform: translate(-6px, 6px); box-shadow: -1px 1px 0 var(--po
 .pill time { font: 700 1.55rem/1.1 var(--mark); letter-spacing: 0.04em; margin-top: 0.2em; }
 #pills { gap: 24px; padding: 0 0 8px 8px; }
 @media (max-width: 620px) { .pill { font-size: 0.9rem; box-shadow: -1px 1px 0 var(--poster-side), -2px 2px 0 var(--poster-side), -3px 3px 0 var(--poster-side), -4px 4px 0 var(--poster-side), -5px 5px 0 var(--poster-deep); } #pills { gap: 16px; } }
+
+/* hover label: readable over the pale haze without a box. A strong dark halo on the letters, and a soft shade
+   behind them that fades out before it has an edge */
+#tip { isolation: isolate; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.85), 0 0 3px rgba(0, 0, 0, 0.7), 0 0 14px rgba(0, 0, 0, 0.5); }
+#tip::before { content: ""; position: absolute; inset: -22px -46px; z-index: -1; background: radial-gradient(closest-side, rgba(10, 12, 16, 0.5), rgba(10, 12, 16, 0.28) 55%, rgba(10, 12, 16, 0) 100%); }
+#tip span { font-weight: 500; }
+#tip small { font-weight: 400; opacity: 0.95; }
+
+/* ---------- corner button looks, picked with button_style in Config (or ?buttons= in the address) ---------- */
+/* night: the poster's dark ground, cream lettering extruded in blue like the B, M and W themselves */
+body[data-buttons="night"] .pill { background: var(--poster-ink); color: var(--poster-face); border-radius: 3px;
+  box-shadow: -1px 1px 0 #3a3d47, -2px 2px 0 #3a3d47, -3px 3px 0 #3a3d47, -4px 4px 0 #3a3d47, -5px 5px 0 #3a3d47, -6px 6px 0 #26282e;
+  text-shadow: -1px 1px 0 var(--poster-side), -2px 2px 0 var(--poster-deep); }
+body[data-buttons="night"] .pill__label { text-shadow: none; color: #9fb4ee; opacity: 1; }
+body[data-buttons="night"] a.pill:hover { box-shadow: -1px 1px 0 #3a3d47, -2px 2px 0 #3a3d47, -3px 3px 0 #26282e; }
+/* enamel: a cobalt enamel garage sign, cream lettering inside a cream rule, a hard black drop */
+body[data-buttons="enamel"] .pill { background: #2c4fa8; color: var(--poster-face); border-radius: 8px;
+  box-shadow: inset 0 0 0 3px #2c4fa8, inset 0 0 0 5px var(--poster-face), -6px 6px 0 #111; }
+body[data-buttons="enamel"] .pill__label { opacity: 0.9; }
+body[data-buttons="enamel"] a.pill:hover { box-shadow: inset 0 0 0 3px #2c4fa8, inset 0 0 0 5px var(--poster-face), -3px 3px 0 #111; }
+body[data-buttons="enamel"] a.pill:active { box-shadow: inset 0 0 0 3px #2c4fa8, inset 0 0 0 5px var(--poster-face); }

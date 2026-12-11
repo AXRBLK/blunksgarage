@@ -69,6 +69,8 @@ Sheet edits show on the next reload (running `authorize` sets up a trigger that 
 
 **First screen.** On a desktop the whole page fits the window with no scrolling: the header takes whatever height is left above the About section. An opened bike appears between the two, and then the page scrolls. On phones and tablets the page scrolls as usual.
 
+**Corner buttons.** `button_style` in Config picks the look of the Instagram and clock buttons: `poster` (cream blocks with a blue extrusion, after the 1930s BMW poster), `night` (dark blocks with cream lettering extruded in blue) or `enamel` (a cobalt enamel sign). `?buttons=night` previews one without changing the sheet.
+
 **Header photo.** The photo behind the logo is `assets/header.jpg`. A file named `header.jpg` (or .png) in `images/site/` in Drive replaces it.
 
 ## Layout
