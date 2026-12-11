@@ -269,6 +269,15 @@ document.addEventListener('pointerover', e => {
   placeTip();
 });
 
+// the thin chevrons at either end of the row (phones and tablets) step it along by most of a screen
+document.addEventListener('click', e => {
+  const c = e.target.closest('.rowchev');
+  if (!c) return;
+  const box = $('#parade');
+  parade.held = performance.now() + 6000;
+  box.scrollBy({ left: +c.dataset.row * box.clientWidth * 0.7, behavior: 'smooth' });
+});
+
 // drag the row with a mouse; a drag is not a click
 let drag = null;
 addEventListener('pointerdown', e => { const box = e.target.closest?.('#parade'); if (box && e.pointerType === 'mouse') drag = { box, x: e.clientX, left: box.scrollLeft, moved: false }; });
