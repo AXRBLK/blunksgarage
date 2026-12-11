@@ -58,15 +58,13 @@ Everything lives in the **Blunk's Garage** folder in Google Drive (ab@xerophytel
 
 Sheet edits show on the next reload (running `authorize` sets up a trigger that clears the API's cache whenever the sheet changes). Photos dropped into Drive by hand can take up to five minutes; `clearCache` in the Apps Script editor, or adding `?fresh=1` to the `/exec` URL once, skips the wait.
 
-**Filters.** Show (engine model), Category (tag) and color combine: a bike must match all that are set. Clicking the active tag or color again clears it. The current filter is kept in the URL, so a filtered view can be shared.
+**Tags, colors and engine model.** Clicking one inside an open bike narrows the header row to the bikes that share it, and a "Showing" chip appears to clear it. There is no separate filter bar.
 
 **Logo.** `logo_view` in Config picks one of ten. Six use a trace of the original bike drawing: `ridge`, `badge`, `redwoods`, `stacked`, `sign`, `mark`. Four are separate marks without it: `boxer`, `townsign`, `stripes`, `plate`. Clicking a bike logo sends the bike for a lap; in the framed views it leaves and returns inside the frame. All ten are side by side at `/logos.html`, and `?logo=boxer` on the home page previews one without changing the sheet.
 
 **Corner plate.** The number plate fixed in the lower left corner is on while `corner_plate` is `on`; `plate_number` sets its digits (1929 by default). Clicking it returns to the top.
 
-**Bike list.** Each bike shows as one closed line (nickname, year, brand, model, engine model). Clicking the line opens it; clicking its name again closes it. The open bike is kept in the address, so a link to one bike can be shared.
-
-**Header ride.** Every bike that has a cutout rides left to right along the bottom of the header, oldest build first (by `built`, then `year`), at one steady speed with uneven gaps that change on each visit. Clicking a rider opens that bike.
+**Picking a bike.** The page has no list. Every bike stands in a row along the bottom of the header, oldest build first (by `built`, then `year`), with uneven gaps: its cutout if it has one, otherwise its name on a tag. The row scrolls sideways by trackpad, touch, mouse drag or arrow keys, and drifts slowly on its own until someone touches it. Clicking a bike opens it below; clicking it again, or Close, shuts it. The open bike is kept in the address, so a link to one bike can be shared.
 
 **Header photo.** The photo behind the logo is `assets/header.jpg`. A file named `header.jpg` (or .png) in `images/site/` in Drive replaces it.
 

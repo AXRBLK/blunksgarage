@@ -136,26 +136,22 @@ export function render() {
   // header photo: a file named header.* in images/site, else the copy in the repo
   const hero = (state.site.site || []).find(i => /^header/i.test(i.name)), heroSrc = hero ? imgUrl(hero, 2400) : 'assets/header.jpg';
   if ($('#hero').dataset.src !== heroSrc) { $('#hero').dataset.src = heroSrc; $('#hero').onerror = () => { $('#hero').onerror = null; $('#hero').src = 'assets/header.jpg'; }; $('#hero').src = heroSrc; }
-  parade();
   // ?logo=ridge previews a view without changing the sheet
   const view = new URLSearchParams(location.search).get('logo') || cfg.logo_view || 'stacked';
   if (!$('#logo').innerHTML || view !== state.logoView) setLogo(view, !$('#logo').innerHTML);
 
   if (state.editing && state.adminRender) { $('#filters').innerHTML = ''; state.adminRender(); pills(cfg); return; }
 
-  // Show filter: the engine models in Config order, limited to ones a bike actually uses
-  const used = [...new Set(bikes.map(engineOf).filter(Boolean))];
-  const engines = [...list(cfg.engine_types).filter(e => used.some(u => same(u, e))), ...used.filter(u => !list(cfg.engine_types).some(e => same(u, e)))];
-  if (state.engine && !engines.some(f => same(f, state.engine))) state.engine = '';
-  const opt = (label, v) => `<a href="#" data-engine="${esc(v)}" class="${same(v, state.engine) ? 'is-on' : ''}">${esc(label)}</a>`;
+  // No list and no Show row: the bikes are picked from the row in the header. A clicked tag, color or
+  // engine model narrows that row, and a chip here says so and clears it.
   const chip = (kind, v) => (v ? `<a href="#" class="filters__tag is-on" data-${kind}="" title="Clear">${esc(v)} &times;</a>` : '');
-  $('#filters').innerHTML = `<div class="filters__in"><span>${esc(cfg.filter_label || 'Show')}:</span>${opt('All', '')}${engines.map(f => opt(f, f)).join('')}${chip('tag', state.tag)}${chip('color', state.color)}</div>`;
+  const filtered = state.engine || state.tag || state.color;
+  $('#filters').innerHTML = filtered ? `<div class="filters__in"><span>Showing:</span>${chip('engine', state.engine)}${chip('tag', state.tag)}${chip('color', state.color)}</div>` : '';
+  $('#filters').hidden = !filtered;
+  parade();
 
-  const shown = bikes.filter(b => b.visible !== false
-    && (!state.engine || same(engineOf(b), state.engine))
-    && (!state.tag || list(b.tags).some(t => same(t, state.tag)))
-    && (!state.color || colors(b.colors).some(c => same(c.name, state.color))));
-  $('#bikes').innerHTML = shown.map(b => bikeHtml(b, cfg)).join('') || `<p class="empty">No bikes match that filter. <a href="#" data-engine="" data-tag="" data-color="">Show all</a></p>`;
+  const open = bikes.find(b => b.slug === state.open && b.visible !== false);
+  $('#bikes').innerHTML = open ? bikeHtml(open, cfg) : '';
 
   const about = $('#about'), aboutImgs = (state.site.site || []).filter(i => /^about/i.test(i.name));
   about.hidden = !cfg.about_text && !aboutImgs.length;
@@ -185,37 +181,52 @@ async function loadCutouts() {
 }
 
 const yearOf = b => parseInt(b.built, 10) || parseInt(b.year, 10) || 9999;
-let paradeKey = '';
+let paradeKey = '', flow = 0;
 /**
- * Every bike with a cutout crosses the header left to right, oldest build first, at one steady speed.
- * The gaps between them are uneven and re-drawn on each visit. One lap lasts until the last bike is across.
- * Clicking a rider opens that bike's section below.
+ * Every bike stands along the bottom of the header, oldest build first, with uneven gaps: its cutout if it
+ * has one, otherwise its name.
+ * The row scrolls sideways (trackpad, touch, drag, or arrow keys) and drifts slowly on its own until
+ * someone touches it. Clicking a bike opens its section below.
  */
 function parade() {
-  const box = $('#parade');
   loadCutouts();
-  const riders = state.site.bikes.filter(b => cutSrc(b) && b.visible !== false).map((b, i) => ({ b, i })).sort((x, y) => yearOf(x.b) - yearOf(y.b) || x.i - y.i).map(x => x.b);
-  const key = riders.map(b => `${b.cutout.id}:${b.cutout.v || ''}:${b.cutout_flip || ''}`).join('|') + '@' + Math.round(innerWidth / 50);
+  const box = $('#parade');
+  const riders = state.site.bikes.filter(b => b.visible !== false
+      && (!state.engine || same(engineOf(b), state.engine))
+      && (!state.tag || list(b.tags).some(t => same(t, state.tag)))
+      && (!state.color || colors(b.colors).some(c => same(c.name, state.color))))
+    .map((b, i) => ({ b, i })).sort((x, y) => yearOf(x.b) - yearOf(y.b) || x.i - y.i).map(x => x.b);
+  const key = riders.map(b => `${b.slug}:${cutSrc(b) ? b.cutout.id + (b.cutout.v || '') : ''}:${b.cutout_flip || ''}:${b.name}`).join('|') + '@' + state.open;
   if (key === paradeKey) return;
   paradeKey = key;
-  box.innerHTML = '';
+  cancelAnimationFrame(flow);
+  const gaps = parade.gaps || (parade.gaps = {}); // uneven, but steady for the length of a visit
+  box.innerHTML = riders.map(b => `<button type="button" class="parade__bike${cutSrc(b) ? '' : ' parade__bike--name'}${b.slug === state.open ? ' is-on' : ''}" data-open="${esc(b.slug)}" title="${esc(b.name)}" aria-label="${esc(b.name)}" aria-expanded="${b.slug === state.open}" style="margin-left:${gaps[b.slug] || (gaps[b.slug] = (1.5 + Math.random() * 7).toFixed(1))}vw">
+      ${cutSrc(b) ? `<img src="${esc(cutSrc(b))}" alt="" draggable="false"${/^(yes|true|1)$/i.test(b.cutout_flip || '') ? ' class="is-flipped"' : ''}>` : `<span>${esc(b.name)}</span>`}</button>`).join('');
+  box.hidden = !riders.length;
   if (!riders.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const W = box.clientWidth || innerWidth, run = 260, speed = 46 + W / 60; // px per second: unhurried at any width
-  const cross = (W + run * 2) / speed * 1000;
-  let at = 600;
-  const starts = riders.map(() => { const t = at; at += 5200 + Math.random() * 7800; return t; });
-  const lap = Math.max(at, starts[starts.length - 1] + cross + 1500);
-  riders.forEach((b, n) => {
-    const el = document.createElement('div');
-    el.className = 'parade__bike';
-    el.innerHTML = `<img src="${esc(cutSrc(b))}" data-open="${esc(b.slug)}" title="${esc(b.name)}" alt=""${/^(yes|true|1)$/i.test(b.cutout_flip || '') ? ' class="is-flipped"' : ''} style="animation-delay:-${(Math.random() * 0.9).toFixed(2)}s">`;
-    box.append(el);
-    el.animate([{ transform: `translateX(${-run}px)`, offset: 0 }, { transform: `translateX(${W + run}px)`, offset: cross / lap }, { transform: `translateX(${W + run}px)`, offset: 1 }],
-      { duration: lap, delay: starts[n], iterations: Infinity, fill: 'backwards' });
-  });
+  // slow drift to the far end and back; any touch hands the row over to the visitor for a while
+  let dir = parade.dir || 1, pos = box.scrollLeft, last = 0;
+  if (!parade.bound) { parade.bound = true;
+    ['pointerdown', 'wheel', 'touchstart', 'keydown', 'pointermove'].forEach(ev => box.addEventListener(ev, () => { parade.held = performance.now() + 6000; }, { passive: true })); }
+  const step = t => {
+    flow = requestAnimationFrame(step);
+    const dt = Math.min(64, t - (last || t)); last = t;
+    const max = box.scrollWidth - box.clientWidth;
+    if (max <= 2 || t < (parade.held || 0)) { pos = box.scrollLeft; return; }
+    pos += dir * dt * 0.014; // about 14 px a second
+    if (pos >= max) { pos = max; dir = -1; } else if (pos <= 0) { pos = 0; dir = 1; }
+    parade.dir = dir;
+    box.scrollLeft = pos;
+  };
+  flow = requestAnimationFrame(step);
 }
-let resizeTimer = 0;
-addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (state.site) parade(); }, 300); });
+
+// drag the row with a mouse; a drag is not a click
+let drag = null;
+addEventListener('pointerdown', e => { const box = e.target.closest?.('#parade'); if (box && e.pointerType === 'mouse') drag = { box, x: e.clientX, left: box.scrollLeft, moved: false }; });
+addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 5) drag.moved = true; drag.box.scrollLeft = drag.left - dx; });
+addEventListener('pointerup', () => { if (drag && drag.moved) { const stop = ev => { ev.stopPropagation(); ev.preventDefault(); }; addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => removeEventListener('click', stop, { capture: true }), 50); } drag = null; });
 
 function pills(cfg) {
   const pl = $('#plate'), on = String(cfg.corner_plate || 'on').toLowerCase() !== 'off';
@@ -255,10 +266,9 @@ function bikeHtml(b, cfg) {
   const tags = list(b.tags).map(t => `<a href="#" data-tag="${esc(t)}" class="${same(t, state.tag) ? 'is-on' : ''}">${esc(t)}</a>`).join(', ');
   const thumbs = (b.images || []).map((im, i) =>
     `<button class="thumb" type="button" data-i="${i}" aria-label="Open photo ${i + 1} of ${esc(b.name)}"><img loading="lazy" data-id="${esc(im.id || '')}" data-w="640" src="${esc(imgUrl(im, 640))}" alt="${esc(b.name)}, photo ${i + 1}"></button>`).join('');
-  const open = state.open === b.slug;
-  // closed by default: only the name block shows, and a click anywhere on the row opens it
-  return `<article class="bike-row${open ? ' is-open' : ' is-closed'}" id="${esc(b.slug)}"${open ? '' : ` data-open="${esc(b.slug)}"`}>
-    <header><h2 class="nick"><button type="button" data-open="${esc(b.slug)}" aria-expanded="${open}">${esc(b.name)}</button></h2><p class="mono">${esc(modelLine(b))}</p>
+  return `<article class="bike-row is-open" id="${esc(b.slug)}">
+    <button type="button" class="rowclose" data-open="${esc(b.slug)}" aria-label="Close ${esc(b.name)}">Close &times;</button>
+    <header><h2 class="nick">${esc(b.name)}</h2><p class="mono">${esc(modelLine(b))}</p>
       ${engineOf(b) ? `<p class="mono"><a href="#" data-engine="${esc(engineOf(b))}" title="Show all ${esc(engineOf(b))} bikes">${esc(engineOf(b))}</a></p>` : ''}</header>
     <div class="bike-row__text"><div class="meta">${meta}</div><div class="prose">${rich(b.description)}</div>${pressHtml(b)}</div>
     <div class="bike-row__tags">${tags ? `<h3>${esc(cfg.tags_label || 'Category')}</h3><p class="mono">${tags}</p>` : ''}</div>
@@ -294,16 +304,14 @@ document.addEventListener('click', e => {
   writeHash();
   render();
 });
-// open or close one bike; a rider in the header or a closed row both lead here
+// open a bike from the header row; the same bike again, or its Close button, shuts it
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-open]');
-  if (!t || state.editing || e.target.closest('a')) return;
-  const slug = t.dataset.open, fromRide = !!t.closest('#parade');
-  state.open = state.open === slug && !fromRide ? '' : slug;
-  if (fromRide) { state.engine = state.tag = state.color = ''; } // make sure the bike is not filtered out
+  if (!t || state.editing) return;
+  state.open = state.open === t.dataset.open ? '' : t.dataset.open;
   writeHash();
   render();
-  if (state.open) { const row = document.getElementById(slug); if (row && (fromRide || row.getBoundingClientRect().top < 60)) row.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  if (state.open) document.getElementById(state.open)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 addEventListener('hashchange', () => { if (!state.editing) { readHash(); render(); } });
 
