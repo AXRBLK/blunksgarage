@@ -105,3 +105,5 @@ After changing `Code.gs` later: **Deploy > Manage deployments > edit > New versi
 ## Moving the photos from Cargo (once)
 
 Fill the `Import` tab, one row per photo: `folder` (bike slug, or `site`), `file_name`, `source_url`. Then run `importFromCargo` in the Apps Script editor. It copies each photo into `images/<folder>/`, marks the row `done`, and can be run again if it stops early.
+
+**Link preview.** What shows when the site's link is shared (a message, a post) comes from the Config rows `share_title`, `share_description`, `share_image` (a picture link, a Drive share link works, or a repo path such as `assets/share.jpg`) and `share_image_alt`. Previews are read without running the page's scripts, so they live in `index.html` itself: after changing those rows, run `python3 scripts/share.py` (copies a linked picture to `assets/share.jpg`, cropped to 1200 × 628), then commit and push. Apps that cache previews (iMessage, Slack) may show the old one for a while.
