@@ -660,6 +660,6 @@ body[data-view="grid"] #rowload { left: 50%; bottom: 50%; transform: translateX(
 .tile.is-share { outline: 3px solid var(--poster-side); outline-offset: 2px; }
 .tile.is-share::after { content: 'Link preview'; position: absolute; left: 6px; top: 6px; padding: 2px 7px; border-radius: 3px; background: var(--poster-side); color: #fff; font: 600 0.68rem/1.4 var(--sans); letter-spacing: 0.06em; text-transform: uppercase; pointer-events: none; }
 .tile.is-share .tile__share { background: var(--poster-side); color: #fff; }
-/* Bring a Trailer: its own round badge, not a cream block */
-#bat.pill--icon { background: none; box-shadow: none; padding: 0; border-radius: 50%; overflow: hidden; }
-#bat img { display: block; width: 100%; height: 100%; border-radius: 50%; clip-path: circle(48.5%); }
+/* Bring a Trailer: the badge's lettering and trailer, in the button's own ink on its cream face */
+.bat-mark { display: block; width: 78%; aspect-ratio: 313 / 205; background: currentColor;
+  -webkit-mask: url(../assets/bat.png) center / contain no-repeat; mask: url(../assets/bat.png) center / contain no-repeat; }
