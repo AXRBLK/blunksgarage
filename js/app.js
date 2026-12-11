@@ -1,6 +1,6 @@
 import { API_URL } from './config.js';
 // Bumped with each change to the editor or cutout code, so browsers fetch the new files instead of a cached copy.
-export const BUILD = '20261210n';
+export const BUILD = '20261210p';
 import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -266,25 +266,27 @@ function placeTip() {
   tip.style.top = `${r.top}px`;
   tipLoop = requestAnimationFrame(placeTip);
 }
-document.addEventListener('pointerover', e => {
-  const b = e.pointerType === 'mouse' && e.target.closest?.('.parade__bike');
-  if (b === tipFor) return;
+function setTip(b) {
   cancelAnimationFrame(tipLoop);
   tipFor = b || null;
   if (!b) { $('#tip').hidden = true; return; }
   $('#tip').innerHTML = `<i>\u2018${esc(b.dataset.tip)}\u2019</i>${b.dataset.line ? `<span>${esc(b.dataset.line)}</span>` : ''}${b.dataset.built ? `<small>Built in ${esc(b.dataset.built)}</small>` : ''}`;
   $('#tip').hidden = false;
   placeTip();
+}
+document.addEventListener('pointerover', e => {
+  if (e.pointerType !== 'mouse') return;
+  const b = e.target.closest?.('.parade__bike') || null;
+  if (b !== tipFor) setTip(b);
 });
-
-// the thin chevrons at either end of the row (phones and tablets) step it along by most of a screen
-document.addEventListener('click', e => {
-  const c = e.target.closest('.rowchev');
-  if (!c) return;
-  const box = $('#parade');
-  parade.held = performance.now() + 2000;
-  box.scrollBy({ left: +c.dataset.row * box.clientWidth * 0.7, behavior: 'smooth' });
-});
+// Phones and tablets have no hover: the label shows over whichever bike is passing the middle of the screen.
+const noHover = matchMedia('(hover: none)');
+document.addEventListener('scroll', e => {
+  if (e.target.id !== 'parade' || !noHover.matches || state.editing) return;
+  const mid = innerWidth / 2;
+  const b = [...e.target.querySelectorAll('.parade__bike')].find(x => { const r = x.getBoundingClientRect(), c = r.left + r.width / 2; return Math.abs(c - mid) < r.width * 0.3; }) || null;
+  if (b !== tipFor) setTip(b);
+}, true);
 
 // drag the row with a mouse; a drag is not a click
 let drag = null;
