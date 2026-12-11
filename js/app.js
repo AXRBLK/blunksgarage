@@ -1,6 +1,6 @@
 import { API_URL } from './config.js';
 // Bumped with each change to the editor or cutout code, so browsers fetch the new files instead of a cached copy.
-export const BUILD = '20261211b';
+export const BUILD = '20261211c';
 import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -348,12 +348,12 @@ function bikeGrid(bikes) {
 function fitGrid() {
   const g = $('#grid'), top = $('#top');
   if (!g || g.hidden || document.body.dataset.view !== 'grid') return;
-  const n = g.children.length, gap = 10, ratio = 0.62;
+  const n = g.children.length, gx = innerWidth <= 620 ? 18 : 44, gy = innerWidth <= 620 ? 22 : 40, ratio = 0.62; // generous white space between bikes
   if (!n) return;
   const best = (w, h) => {
     let out = { cell: 0, cols: 1 };
     for (let c = 1; c <= n; c++) {
-      const r = Math.ceil(n / c), cell = Math.min((w - (c - 1) * gap) / c, (h - (r - 1) * gap) / r / ratio);
+      const r = Math.ceil(n / c), cell = Math.min((w - (c - 1) * gx) / c, (h - (r - 1) * gy) / r / ratio);
       if (cell > out.cell) out = { cell, cols: c };
     }
     return out;
@@ -361,18 +361,19 @@ function fitGrid() {
   if (innerWidth <= 620) {
     const w = top.clientWidth - 2 * parseFloat(getComputedStyle(top).paddingLeft), f = best(w, innerHeight * 0.72);
     Object.assign(g.style, { left: '', top: '', width: '', height: '' });
-    g.style.setProperty('--cols', f.cols); g.style.setProperty('--cell', `${Math.floor(Math.min(f.cell, 260))}px`);
+    g.style.setProperty('--cols', f.cols); g.style.setProperty('--cell', `${Math.floor(Math.min(f.cell, 220))}px`); g.style.setProperty('--gx', `${gx}px`); g.style.setProperty('--gy', `${gy}px`);
     return;
   }
   const cs = getComputedStyle(top), pad = parseFloat(cs.paddingLeft), pt = parseFloat(cs.paddingTop), tr = top.getBoundingClientRect();
   const parts = [$('#logo'), $('#welcome')].filter(el => el && el.offsetHeight).map(el => el.getBoundingClientRect());
   const right = Math.max(...parts.map(r => r.right)) - tr.left, bottom = Math.max(...parts.map(r => r.bottom)) - tr.top;
-  const side = { x: right + 28, y: pt, w: tr.width - pad - right - 28, h: tr.height - pt - pad };
-  const below = { x: pad, y: bottom + 18, w: tr.width - 2 * pad, h: tr.height - bottom - 18 - pad };
+  const m = 48; // margin round the grid
+  const side = { x: right + m, y: pt + m / 2, w: tr.width - pad - right - 2 * m, h: tr.height - pt - pad - m };
+  const below = { x: pad + m, y: bottom + m, w: tr.width - 2 * pad - 2 * m, h: tr.height - bottom - pad - 1.5 * m };
   const a = best(side.w, side.h), b = best(below.w, below.h), use = a.cell >= b.cell ? [side, a] : [below, b];
-  const [box, f] = use, cell = Math.floor(Math.min(f.cell, 380));
+  const [box, f] = use, cell = Math.floor(Math.min(f.cell, 300));
   Object.assign(g.style, { left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px`, height: `${box.h}px` });
-  g.style.setProperty('--cols', f.cols); g.style.setProperty('--cell', `${cell}px`);
+  g.style.setProperty('--cols', f.cols); g.style.setProperty('--cell', `${cell}px`); g.style.setProperty('--gx', `${gx}px`); g.style.setProperty('--gy', `${gy}px`);
 }
 addEventListener('resize', () => fitGrid());
 
