@@ -1,6 +1,6 @@
 import { API_URL } from './config.js';
 // Bumped with each change to the editor or cutout code, so browsers fetch the new files instead of a cached copy.
-export const BUILD = '20261211i';
+export const BUILD = '20261211j';
 import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -217,35 +217,18 @@ let paradeKey = '', flow = 0;
  * trackpad, touch, drag or arrow keys, and the roll waits a few seconds after any touch. Clicking a bike
  * opens its section below. A bike without a cutout is not in the row.
  */
-/* ---------- phones: the bikes wait off the left edge until the slider pulls them out ---------- */
+/* ---------- phones: the row opens still, the newest bike centred with its label, and an arrow beside it saying
+   there is more to see. The first swipe (or chevron) takes the arrow away and the row rolls on as usual. ---------- */
 const phone = matchMedia('(max-width: 620px)');
-let pulled = (() => { try { return sessionStorage.getItem('bg-pulled') === '1'; } catch { return false; } })() || /^#bike=/.test(location.hash);
-const gated = () => phone.matches && !pulled && document.body.dataset.view === 'ride';
-function pullOut() {
-  if (pulled) return;
-  pulled = true;
-  try { sessionStorage.setItem('bg-pulled', '1'); } catch { /* private mode */ }
-  document.body.classList.add('is-pulled');
-  parade.held = 0;
+let swiped = (() => { try { return sessionStorage.getItem('bg-swiped') === '1'; } catch { return false; } })();
+const waiting = () => phone.matches && !swiped && document.body.dataset.view === 'ride';
+function beganScrolling() {
+  if (swiped || !phone.matches) return;
+  swiped = true;
+  try { sessionStorage.setItem('bg-swiped', '1'); } catch { /* private mode */ }
+  document.body.classList.add('is-swiped');
 }
-(function pullSlider() {
-  const el = $('#pull'), knob = el && $('.pull__knob', el);
-  if (!el) return;
-  if (pulled) document.body.classList.add('is-pulled');
-  let start = null, p = 0;
-  const span = () => el.clientWidth - knob.offsetWidth;
-  const show = v => { p = Math.max(0, Math.min(1, v)); knob.style.transform = `translateX(${p * span()}px)`; el.setAttribute('aria-valuenow', Math.round(p * 100)); };
-  const settle = () => {
-    knob.classList.add('is-settling');
-    if (p > 0.7) { show(1); pullOut(); } else show(0);
-    setTimeout(() => knob.classList.remove('is-settling'), 260);
-  };
-  knob.addEventListener('pointerdown', e => { if (pulled) return; start = { x: e.clientX, p }; knob.setPointerCapture(e.pointerId); knob.classList.add('is-held'); e.preventDefault(); });
-  knob.addEventListener('pointermove', e => { if (start) show(start.p + (e.clientX - start.x) / span()); });
-  const up = e => { if (!start) return; const tap = Math.abs(e.clientX - start.x) < 4; start = null; knob.classList.remove('is-held'); if (tap) { show(1); pullOut(); } else settle(); };
-  knob.addEventListener('pointerup', up); knob.addEventListener('pointercancel', up);
-  el.addEventListener('keydown', e => { if (/^(ArrowRight|Enter| )$/.test(e.key)) { e.preventDefault(); show(1); pullOut(); } });
-})();
+if (swiped) document.body.classList.add('is-swiped');
 
 function parade() {
   loadCutouts();
@@ -294,15 +277,21 @@ function parade() {
     box.innerHTML = `<div class="parade__track">${set(false)}${Array.from({ length: copies - 1 }, () => set(true)).join('')}</div>`;
     const track = box.firstElementChild;
     // x is the track's offset: it starts fully off the left edge, so the bikes ride in, and grows as they move right
-    let led = keep != null; // true once the row has filled the header and is looping
+    let led = keep != null || phone.matches; // true once the row has filled the header and is looping
     parade.x = keep != null ? keep : -full;
+    if (keep == null && phone.matches) { // phones: start with the newest bike (the last of the second set) in the middle
+      const lead = track.children[riders.length * 2 - 1] || track.children[riders.length - 1];
+      parade.x = W / 2 - (lead.offsetLeft + lead.offsetWidth / 2);
+      const hint = $('#swipehint');
+      if (hint) hint.style.left = `${W / 2 + lead.offsetWidth / 2 + 6}px`;
+    }
     parade.target = null;
     const fit = () => { // keep x inside the loop, so the repeat is seamless whichever way it is pushed
       if (!led && parade.x >= W - full) led = true;
       if (led) { while (parade.x > 0) parade.x -= one; while (parade.x < W - full) parade.x += one; }
       else if (parade.x < -full) parade.x = -full;
     };
-    parade.nudge = dx => { if (gated()) return; parade.x += dx; fit(); track.style.transform = `translate3d(${parade.x}px,0,0)`; };
+    parade.nudge = dx => { beganScrolling(); parade.x += dx; fit(); track.style.transform = `translate3d(${parade.x}px,0,0)`; };
     parade.rolling = true;
     rowLoading(false);
     let last = 0;
@@ -312,7 +301,7 @@ function parade() {
       if (parade.target != null) { // a chevron press: ease toward the spot
         const d = parade.target - parade.x;
         if (Math.abs(d) < 0.5) { parade.x = parade.target; parade.target = null; } else parade.x += d * Math.min(1, dt / 120);
-      } else if (!still && !gated() && !parade.over && t >= (parade.held || 0)) parade.x += dt * (phone.matches && !led ? Math.max(speed * 2.5, 60) : speed) / 1000; // one steady pace, to the right (phones: in a little quicker at first)
+      } else if (!still && !waiting() && !parade.over && t >= (parade.held || 0)) parade.x += dt * speed / 1000; // one steady pace, to the right (phones: once they have begun scrolling)
       const before = parade.x; fit();
       if (parade.target != null) parade.target += parade.x - before;
       track.style.transform = `translate3d(${parade.x}px,0,0)`;
