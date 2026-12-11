@@ -1,6 +1,7 @@
 // The editor. Loaded only after three clicks on the map (or #edit in the address).
 // Works on a draft copy of the site; nothing reaches the sheet until Save.
-import { state, render, API_URL, esc, list, same, cleanHtml, rich, links, colors, engineOf, imgUrl, useSite } from './app.js';
+import { LOGO_VIEWS } from './logo.js';
+import { state, render, API_URL, esc, list, same, cleanHtml, rich, links, colors, engineOf, imgUrl, useSite, press, pressText, pressGuess } from './app.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -11,7 +12,7 @@ const SETTINGS = [
   ['site_title', 'Site title'], ['location', 'Location line'], ['welcome_text', 'Welcome text (top right)'],
   ['filter_label', 'Filter label'], ['tags_label', 'Tags heading'], ['engine_types', 'Engine types (comma separated, in filter order)'],
   ['instagram_label', 'Instagram button text'], ['instagram_url', 'Instagram link'], ['clock_label', 'Clock label'],
-  ['timezone', 'Clock time zone'], ['logo_view', 'Logo view', ['stacked', 'badge', 'ridge', 'redwoods', 'sign', 'mark']], ['header_art', 'Landscape behind the header', ['on', 'off']], ['footer_text', 'Footer line']
+  ['timezone', 'Clock time zone'], ['logo_view', 'Logo view', LOGO_VIEWS], ['footer_text', 'Footer line']
 ];
 
 /* ---------- talking to the sheet ---------- */
@@ -84,7 +85,9 @@ addEventListener('beforeunload', e => { if (state.editing && dirty) e.preventDef
 /* ---------- painting the editable page ---------- */
 
 const field = (f, v, ph, cls = '') => `<input class="ed ${cls}" data-f="${f}" value="${esc(v)}" placeholder="${esc(ph)}" aria-label="${esc(ph)}">`;
-const richBox = (f, html, ph, inline) => `<div class="ed ed--rich${inline ? ' ed--inline' : ''}" contenteditable="true" data-rich="${f}"${inline ? ' data-inline' : ''} data-ph="${esc(ph)}" role="textbox" aria-label="${esc(ph)}">${html}</div>`;
+const FMT = `<div class="rte__bar" aria-label="Text formatting"><button type="button" data-fmt="bold" title="Bold"><b>B</b></button><button type="button" data-fmt="italic" title="Italic"><i>I</i></button><button type="button" data-fmt="mark" title="Highlight"><mark>H</mark></button><button type="button" data-fmt="link" title="Add a link">Link</button><button type="button" data-fmt="unlink" title="Remove link">Unlink</button><span class="fmt__url" hidden><input type="url" placeholder="https://\u2026" aria-label="Link address"><button type="button" data-fmt="link-ok">Add</button></span></div>`;
+/** A text box with its own formatting buttons above it. */
+const richBox = (f, html, ph, inline, attr = 'data-rich') => `<div class="rte${inline ? ' rte--inline' : ''}">${FMT}<div class="ed ed--rich" contenteditable="true" ${attr}="${f}"${inline ? ' data-inline' : ''} data-ph="${esc(ph)}" role="textbox" aria-label="${esc(ph)}">${html}</div></div>`;
 const twoStep = (act, label, title) => `<button type="button" data-act="${act}" data-confirm title="${esc(title)}">${label}</button>`;
 
 function engineTypes() {
@@ -107,7 +110,11 @@ function bikeRow(b, i) {
   const tagChips = list(b.tags).map(t => `<span class="chip">${esc(t)}<button type="button" data-act="tag-del" data-v="${esc(t)}" aria-label="Remove ${esc(t)}">&times;</button></span>`).join('');
   const colorChips = colors(b.colors).map((c, k) => `<span class="chip"><i class="swatch" style="--c:${esc(c.hex || '#ccc')}"></i>${esc(c.name)}<button type="button" data-act="color-del" data-v="${k}" aria-label="Remove ${esc(c.name)}">&times;</button></span>`).join('');
   return `<article class="bike-row is-edit${b.visible === false ? ' is-hidden' : ''}" data-slug="${esc(b.slug)}">
-    <header>${field('name', b.name, 'Bike name', 'ed--label')}${field('model', b.model, 'Year and model', 'ed--mono')}
+    <header>
+      <label class="lbl">Nickname ${field('name', b.name, 'Nickname', 'ed--nick')}</label>
+      <label class="lbl">Year ${field('year', b.year, 'Model year', 'ed--mono')}</label>
+      <label class="lbl">Model ${field('model', b.model, 'Make and model', 'ed--mono')}</label>
+      <label class="lbl">Engine type <select class="ed ed--mono" data-f="engine" aria-label="Engine type"><option value="">None</option>${types.map(t => `<option${same(t, engineOf(b)) ? ' selected' : ''}>${esc(t)}</option>`).join('')}<option value="__new">+ New engine type\u2026</option></select></label>
       <div class="rowbtns"><button type="button" data-act="up" title="Move up"${i ? '' : ' disabled'}>&uarr;</button><button type="button" data-act="down" title="Move down"${i < draft.bikes.length - 1 ? '' : ' disabled'}>&darr;</button>
       <button type="button" data-act="hide">${b.visible === false ? 'Show on site' : 'Hide'}</button>${twoStep('del', 'Delete', 'Delete this bike')}</div>
       ${b.visible === false ? '<p class="rownote">Hidden from the site</p>' : ''}</header>
@@ -115,12 +122,19 @@ function bikeRow(b, i) {
       <div class="meta meta--edit">
         <label>Built ${field('built', b.built, 'Year built')}</label>
         <label>Weight ${field('weight', b.weight, 'Weight')}</label>
-        <label>Engine <select class="ed" data-f="engine" aria-label="Engine type"><option value="">None</option>${types.map(t => `<option${same(t, engineOf(b)) ? ' selected' : ''}>${esc(t)}</option>`).join('')}<option value="__new">+ New engine type…</option></select></label>
         <div class="chips"><span class="chips__label">Colors</span>${colorChips}<span class="chipadd"><input type="color" value="#2f6fb3" aria-label="Pick a color"><input type="text" placeholder="Color name" aria-label="Color name" data-color-name><button type="button" data-act="color-add">Add</button></span></div>
-        <div class="richrow"><span>Press</span>${richBox('press', links(b.press), 'Press mentions. Select text to add a link.', true)}</div>
         <div class="richrow"><span>Shows</span>${richBox('shows', links(b.shows), 'Shows', true)}</div>
       </div>
       ${richBox('description', rich(b.description), 'The story of this bike…')}
+      <div class="pressed"><h3>Press</h3>
+        ${press(b.press).map((it, k) => { const g = pressGuess(it.url); return `<div class="pressed__item" data-k="${k}">
+          <img class="press__ico" src="${esc(it.icon || g.icon)}" alt="" onerror="this.style.visibility='hidden'">
+          <input class="ed" data-press="title" value="${esc(it.title)}" placeholder="Link label" aria-label="Link label">
+          <input class="ed ed--date" type="date" data-press="date" value="${esc(it.date || g.date)}" aria-label="Date published">
+          <input class="ed ed--url" type="url" data-press="url" value="${esc(it.url)}" placeholder="https://\u2026" aria-label="Link">
+          <button type="button" data-act="press-refresh" title="Look the link up again">&#8635;</button>${twoStep('press-del', '&times;', 'Remove this link')}</div>`; }).join('')}
+        <div class="pressed__add"><input class="ed" type="url" placeholder="Paste or drop an article link here, then press Enter" aria-label="Add a press link" data-press-add><button type="button" data-act="press-add">Add</button></div>
+      </div>
     </div>
     <div class="bike-row__tags"><h3>${esc(draft.config.tags_label || 'Category')}</h3>
       <div class="chips chips--col">${tagChips}<input type="text" class="ed" list="all-tags" placeholder="Add a tag, press Enter" aria-label="Add a tag" data-tag-add></div></div>
@@ -142,7 +156,7 @@ function paint() {
   about.hidden = false;
   about.classList.add('is-edit');
   about.innerHTML = `<header><input class="ed ed--label" data-cfg="about_title" value="${esc(cfg.about_title)}" placeholder="About heading" aria-label="About heading"></header>
-    <div class="prose">${richBox('about_text', rich(cfg.about_text), 'About the garage…').replace('data-rich=', 'data-cfgrich=')}</div>
+    <div class="prose">${richBox('about_text', rich(cfg.about_text), 'About the garage…', false, 'data-cfgrich')}</div>
     <div class="thumbs thumbs--edit about__imgs" data-slug="site">${photoTiles((draft.site || []).filter(i => /^about/i.test(i.name)), 'site', false)}</div>`;
   bar();
 }
@@ -153,19 +167,10 @@ function bar() {
     el = document.createElement('div');
     el.id = 'adminbar';
     el.innerHTML = `<strong>Editing</strong>
-      <span class="fmt" aria-label="Text formatting">
-        <button type="button" data-fmt="bold" title="Bold"><b>B</b></button><button type="button" data-fmt="italic" title="Italic"><i>I</i></button>
-        <button type="button" data-fmt="mark" title="Highlight"><mark>H</mark></button><button type="button" data-fmt="link" title="Add a link">Link</button>
-        <button type="button" data-fmt="unlink" title="Remove link">Unlink</button>
-        <span class="fmt__url" hidden><input type="url" placeholder="https://…" aria-label="Link address"><button type="button" data-fmt="link-ok">Add</button></span>
-      </span>
       <span class="adminbar__status" role="status"></span>
       <button type="button" data-bar="discard" data-confirm>Discard changes</button><button type="button" data-bar="save" class="is-main">Save</button><button type="button" data-bar="exit">Exit</button>`;
     document.body.append(el);
-    // keep the text selection while a formatting button is pressed
-    el.addEventListener('mousedown', e => { if (e.target.closest('[data-fmt]') && !e.target.closest('input')) e.preventDefault(); });
     el.addEventListener('click', onBar);
-    $('.fmt__url input', el).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); format('link-ok'); } });
   }
   status();
 }
@@ -201,23 +206,21 @@ function syncRich(box) {
   touch();
 }
 
-function format(cmd) {
-  const sel = getSelection();
-  const urlBox = $('.fmt__url');
+function format(cmd, wrap) {
+  const sel = getSelection(), box = $('.ed--rich', wrap), urlBox = $('.fmt__url', wrap);
   if (cmd === 'link-ok') {
     let url = $('input', urlBox).value.trim();
     if (url && !/^(https?:\/\/|mailto:)/i.test(url)) url = 'https://' + url;
     urlBox.hidden = true;
     if (!savedRange || !url) return;
-    sel.removeAllRanges(); sel.addRange(savedRange);
+    box.focus(); sel.removeAllRanges(); sel.addRange(savedRange);
     document.execCommand('createLink', false, url);
-    const box = richOf(savedRange.commonAncestorContainer);
     savedRange = null;
-    if (box) syncRich(box);
+    syncRich(box);
     return;
   }
-  const box = sel.rangeCount ? richOf(sel.anchorNode) : null;
-  if (!box) { status('Click into a text first, then format.'); return; }
+  const inBox = sel.rangeCount && box.contains(sel.anchorNode);
+  if (!inBox) { box.focus(); status('Select some words in this box first, then press the button.'); return; }
   if (cmd === 'link') {
     if (sel.isCollapsed) { status('Select the words to turn into a link first.'); return; }
     savedRange = sel.getRangeAt(0).cloneRange();
@@ -231,11 +234,14 @@ function format(cmd) {
     const on = start.closest('mark, [style*="background"]');
     if (on && on !== box && box.contains(on)) { // already highlighted: take it off
       if (/^(MARK|SPAN)$/.test(on.tagName)) on.replaceWith(...on.childNodes); else on.style.backgroundColor = '';
-    }
-    else if (!sel.isCollapsed) { document.execCommand('styleWithCSS', false, true); document.execCommand('hiliteColor', false, '#fff1a3'); document.execCommand('styleWithCSS', false, false); }
+    } else if (!sel.isCollapsed) { document.execCommand('styleWithCSS', false, true); document.execCommand('hiliteColor', false, '#fff1a3'); document.execCommand('styleWithCSS', false, false); }
   } else document.execCommand(cmd, false, null);
   syncRich(box);
 }
+
+// formatting buttons: keep the text selection while one is pressed
+document.addEventListener('mousedown', e => { if (state.editing && e.target.closest('.rte__bar [data-fmt]') && !e.target.closest('input')) e.preventDefault(); });
+document.addEventListener('click', e => { const f = state.editing && e.target.closest('.rte__bar [data-fmt]'); if (f) format(f.dataset.fmt, f.closest('.rte')); });
 
 /* ---------- events ---------- */
 
@@ -247,6 +253,7 @@ document.addEventListener('input', e => {
   const t = e.target;
   if (t.dataset.cfg) { draft.config[t.dataset.cfg] = t.value; touch(); }
   else if (t.dataset.rich || t.dataset.cfgrich) syncRich(t);
+  else if (t.dataset.press) { const b = bikeOf(t), items = press(b.press); items[+t.closest('[data-k]').dataset.k][t.dataset.press] = t.value.trim(); b.press = pressText(items); touch(); }
   else if (t.dataset.f === 'engine' && t.value === '__new') {
     const input = document.createElement('input');
     input.className = 'ed'; input.dataset.f = 'engine'; input.dataset.newEngine = '1'; input.placeholder = 'New engine type';
@@ -270,11 +277,13 @@ document.addEventListener('keydown', e => {
   if (!state.editing) return;
   const t = e.target;
   if (e.key === 'Enter' && t.closest?.('[data-inline]')) e.preventDefault();
+  if (e.key === 'Enter' && t.closest?.('.fmt__url')) { e.preventDefault(); format('link-ok', t.closest('.rte')); }
   if ((e.key === 'Enter' || e.key === ',') && 'tagAdd' in (t.dataset || {})) {
     e.preventDefault();
     const b = bikeOf(t), v = t.value.trim().replace(/,/g, '');
     if (v && !list(b.tags).some(x => same(x, v))) { b.tags = [...list(b.tags), v].join(', '); touch(); render(); $(`[data-slug="${b.slug}"] [data-tag-add]`)?.focus(); }
   }
+  if (e.key === 'Enter' && 'pressAdd' in (t.dataset || {})) { e.preventDefault(); addPress(t); }
   if (e.key === 'Enter' && 'colorName' in (t.dataset || {})) { e.preventDefault(); t.parentElement.querySelector('[data-act="color-add"]').click(); }
 });
 
@@ -292,7 +301,7 @@ document.addEventListener('submit', e => {
   if (!name) return;
   let slug = slugify(name), n = 2;
   while (draft.bikes.some(b => b.slug === slug)) slug = `${slugify(name)}-${n++}`;
-  draft.bikes.push({ slug, name, model: '', engine: '', built: '', weight: '', colors: '', press: '', shows: '', tags: '', description: '', visible: true, images: [] });
+  draft.bikes.push({ slug, name, year: '', model: '', engine: '', built: '', weight: '', colors: '', press: '', shows: '', tags: '', description: '', visible: true, images: [] });
   touch(); render();
   $(`[data-slug="${slug}"]`)?.scrollIntoView({ block: 'center' });
 });
@@ -320,13 +329,14 @@ document.addEventListener('click', e => {
     [imgs[k], imgs[j]] = [imgs[j], imgs[k]];
     b.reordered = true;
   } else if (act === 'img-del') { removePhoto(imgs, k); return; }
+  else if (act === 'press-add') { addPress($('[data-press-add]', btn.parentElement)); return; }
+  else if (act === 'press-refresh') { lookUp(b, +btn.closest('[data-k]').dataset.k); return; }
+  else if (act === 'press-del') b.press = pressText(press(b.press).filter((x, n) => n !== +btn.closest('[data-k]').dataset.k));
   else return;
   touch(); render();
 });
 
 function onBar(e) {
-  const fmt = e.target.closest('[data-fmt]');
-  if (fmt) { format(fmt.dataset.fmt); return; }
   const btn = e.target.closest('[data-bar]');
   if (!btn) return;
   if (btn.dataset.bar === 'save') save();
@@ -335,6 +345,51 @@ function onBar(e) {
     if (dirty && !confirmed(btn)) { status('Unsaved changes will be lost. Click Exit again to leave.'); return; }
     close();
   }
+}
+
+/* ---------- press links ---------- */
+
+// a link dragged from the address bar or another page lands in the add box and is looked up at once
+document.addEventListener('drop', e => {
+  const box = state.editing && e.target.closest?.('[data-press-add]');
+  if (!box) return;
+  const url = (e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text/plain') || '').split('\n')[0].trim();
+  if (!url) return;
+  e.preventDefault();
+  box.value = url;
+  addPress(box);
+});
+
+function addPress(box) {
+  let url = box.value.trim();
+  if (!url) return;
+  if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+  const b = bikeOf(box), items = press(b.press), g = pressGuess(url);
+  items.push({ title: g.host, url, date: g.date, icon: '' });
+  b.press = pressText(items);
+  touch(); render();
+  lookUp(b, items.length - 1);
+}
+
+/** Asks the backend to read the article's title, date and favicon; keeps what the address gave if it cannot. */
+async function lookUp(b, k) {
+  const url = press(b.press)[k]?.url;
+  if (!url || busy) return;
+  busy = 'Looking up the link\u2026'; status();
+  let note = 'Link details filled in. Edit the label or date if they are off.';
+  try {
+    const d = await api('preview', { url });
+    const items = press(b.press), it = items[k];
+    if (it && it.url === url) {
+      if (d.title) it.title = d.title;
+      if (d.date) it.date = d.date;
+      if (d.icon) it.icon = d.icon;
+      b.press = pressText(items);
+      if (!d.fetched) note = 'That site would not let the page be read, so the label and date come from the address. Edit them as needed.';
+      else if (!d.date && !it.date) note = 'Found the title but no publish date. Add the date by hand if you know it.';
+    }
+  } catch (err) { note = `Could not look the link up (${err.message}). The label and date can be typed in.`; }
+  busy = ''; touch(); render(); status(note);
 }
 
 /* ---------- saving and photos ---------- */

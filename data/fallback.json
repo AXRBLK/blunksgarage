@@ -10,7 +10,7 @@
   "instagram_label": "Instagram",
   "clock_label": "Time at the garage:",
   "timezone": "America/Los_Angeles",
-  "logo_view": "stacked",
+  "logo_view": "ridge",
   "about_title": "A bit on Blunk's Garage",
   "about_text": "My motorcycle obsession started in the late 60s when my brother managed a motocross track in Pittsburg, KS. I was cheap labor and he had me flag on the corner that had the most crashes. (That’s why I wear hearing aids today). I have ridden the woods of Colorado on a WR Husky, and a KDX Kawasaki — I rode to [Prudhoe Bay](https://en.wikipedia.org/wiki/Prudhoe_Bay,_Alaska) Alaska and cross country (the long way) on a R1200 GS.\n\nTwo years or so ago, I retired after working 30 years for a German car company… that’s when I was able to dedicate a lot of time to my GS airhead hobby. I took over the garage, and with my last bonus (thanks to my wife) equipped it with some basic fabrication tools, welders and the like. For fun, I have called it Blunk’s Garage as my grandfather and his brothers had a Blunk’s Garage in 1929 in Oxford, KS.\n\nJ. Blunk, 2019",
   "footer_text": "",
@@ -21,7 +21,7 @@
    "order": "1",
    "slug": "beast",
    "name": "Beast",
-   "model": "1988 BMW R100GS",
+   "model": "BMW R100GS",
    "built": "2021",
    "weight": "365lbs",
    "press": "Bikebound | https://www.bikebound.com/2021/11/30/beast/",
@@ -75,7 +75,8 @@
     }
    ],
    "engine": "R100",
-   "colors": ""
+   "colors": "",
+   "year": "1988"
   },
   {
    "order": "2",
@@ -155,13 +156,14 @@
     }
    ],
    "engine": "R100",
-   "colors": ""
+   "colors": "",
+   "year": ""
   },
   {
    "order": "3",
    "slug": "bride-of-franky",
    "name": "Bride of Franky",
-   "model": "1988 BMW R100GS",
+   "model": "BMW R100GS",
    "built": "2019",
    "weight": "365lbs",
    "press": "",
@@ -191,13 +193,14 @@
     }
    ],
    "engine": "R100",
-   "colors": ""
+   "colors": "",
+   "year": "1988"
   },
   {
    "order": "4",
    "slug": "franky",
    "name": "Franky",
-   "model": "1988 BMW R100GS",
+   "model": "BMW R100GS",
    "built": "2019",
    "weight": "365lbs",
    "press": "Bikebound | https://www.bikebound.com/2019/03/11/bmw-r100gs-restomod/",
@@ -235,13 +238,14 @@
     }
    ],
    "engine": "R100",
-   "colors": ""
+   "colors": "",
+   "year": "1988"
   },
   {
    "order": "5",
    "slug": "norma",
    "name": "Norma",
-   "model": "1983 BMW R80RT",
+   "model": "BMW R80RT",
    "built": "2020",
    "weight": "365lbs",
    "press": "Bikebound | https://www.bikebound.com/2020/12/11/bmw-r80rt-scrambler/",
@@ -283,13 +287,14 @@
     }
    ],
    "engine": "R80",
-   "colors": ""
+   "colors": "",
+   "year": "1983"
   },
   {
    "order": "6",
    "slug": "valhalla",
    "name": "Valhalla",
-   "model": "1986 BMW R65",
+   "model": "BMW R65",
    "built": "2019",
    "weight": "?",
    "press": "Bikebound | https://www.bikebound.com/2019/04/11/bmw-r65-valhalla/",
@@ -339,7 +344,8 @@
     }
    ],
    "engine": "R65",
-   "colors": ""
+   "colors": "",
+   "year": "1986"
   }
  ],
  "site": [

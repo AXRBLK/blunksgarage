@@ -3,7 +3,7 @@
  *
  * GET  = read-only: the Config and Bikes tabs plus the image files found in Drive.
  *        No sign-in for visitors.
- * POST = the editor (triple-click the map on the site). Every POST must carry the
+ * POST = the editor (triple-click the map on the site), including press link look-ups. Every POST must carry the
  *        passcode stored in Project Settings > Script properties > ADMIN_PASSCODE.
  *
  * Master copy lives in the repo at backend/Code.gs. Paste it into the Apps
@@ -15,7 +15,7 @@ var SHEET_ID = '1371wSScajnVecEvNOq5V3LQquVI9coOsvqYGucQ3_yM';
 var IMAGES_FOLDER_ID = '1WQ95qV__LaY7syWmsUKQrKrKUssiMb2r';
 var CACHE_KEY = 'site-v1';
 var CACHE_SECONDS = 300; // hand edits to the sheet or Drive show up within 5 minutes; editor saves show at once
-var BIKE_COLUMNS = ['order', 'slug', 'name', 'model', 'engine', 'built', 'weight', 'colors', 'press', 'shows', 'tags', 'description', 'visible'];
+var BIKE_COLUMNS = ['order', 'slug', 'name', 'year', 'model', 'engine', 'built', 'weight', 'colors', 'press', 'shows', 'tags', 'description', 'visible'];
 var MAX_FAILS = 8; // wrong passcodes allowed per 10 minutes
 
 function doGet(e) {
@@ -103,6 +103,7 @@ function doPost(e) {
       else if (req.action === 'save') out = save_(req);
       else if (req.action === 'upload') out = upload_(req);
       else if (req.action === 'deleteImage') out = deleteImage_(req);
+      else if (req.action === 'preview') out = preview_(req);
       else throw new Error('Unknown action');
     } finally { lock.releaseLock(); }
   } catch (err) {
@@ -211,6 +212,60 @@ function upload_(req) {
   var file = folder.createFile(Utilities.newBlob(bytes, req.mime, name));
   clearCache();
   return { ok: true, image: { id: file.getId(), name: name } };
+}
+
+/**
+ * Looks up a press link for the editor: article title, publish date, site name and favicon.
+ * Whatever cannot be read from the page comes back empty and the editor fills in what it can from the URL.
+ */
+function preview_(req) {
+  var url = String(req.url || '').trim();
+  if (!/^https?:\/\/[^\s]+$/i.test(url)) throw new Error('That does not look like a web link.');
+  var host = url.replace(/^https?:\/\//i, '').split(/[\/?#]/)[0];
+  var origin = url.match(/^https?:\/\/[^\/?#]+/i)[0];
+  var out = { ok: true, url: url, title: '', date: '', site: '', icon: 'https://www.google.com/s2/favicons?sz=64&domain=' + encodeURIComponent(host), fetched: false };
+  var html = '';
+  try {
+    var res = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true, headers: { 'User-Agent': 'Mozilla/5.0 (compatible; BlunksGarageLinkPreview/1.0)' } });
+    if (res.getResponseCode() === 200) { html = res.getContentText().slice(0, 600000); out.fetched = true; }
+  } catch (err) { /* site did not answer: fall through with what the URL gives */ }
+  if (html) {
+    var meta = function (names) {
+      for (var i = 0; i < names.length; i++) {
+        var n = names[i].replace(/[.:]/g, '\\$&');
+        var m = html.match(new RegExp('<meta[^>]+(?:property|name|itemprop)=["\']' + n + '["\'][^>]*content=["\']([^"\']*)["\']', 'i'))
+          || html.match(new RegExp('<meta[^>]+content=["\']([^"\']*)["\'][^>]*(?:property|name|itemprop)=["\']' + n + '["\']', 'i'));
+        if (m && m[1]) return decode_(m[1]);
+      }
+      return '';
+    };
+    var t = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+    out.title = meta(['og:title', 'twitter:title']) || (t ? decode_(t[1]) : '');
+    out.site = meta(['og:site_name', 'application-name']);
+    var d = meta(['article:published_time', 'og:article:published_time', 'datePublished', 'date', 'pubdate', 'dc.date', 'parsely-pub-date'])
+      || (html.match(/"datePublished"\s*:\s*"([^"]+)"/i) || [])[1] || (html.match(/<time[^>]+datetime=["']([^"']+)["']/i) || [])[1] || '';
+    var iso = String(d).match(/\d{4}-\d{2}-\d{2}/);
+    if (iso) out.date = iso[0];
+    var links = html.match(/<link\b[^>]*>/gi) || [];
+    for (var k = 0; k < links.length; k++) {
+      if (!/rel=["'][^"']*\bicon\b[^"']*["']/i.test(links[k])) continue;
+      var h = links[k].match(/href=["']([^"']+)["']/i);
+      if (!h) continue;
+      var href = decode_(h[1]);
+      if (/^data:/i.test(href)) continue;
+      out.icon = /^https?:\/\//i.test(href) ? href : href.indexOf('//') === 0 ? 'https:' + href : href.charAt(0) === '/' ? origin + href : origin + '/' + href;
+      break;
+    }
+  }
+  out.title = out.title.replace(/\s+/g, ' ').trim().slice(0, 200);
+  return out;
+}
+
+function decode_(s) {
+  var named = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '–', mdash: '—', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', hellip: '…' };
+  return String(s).replace(/&#(\d+);/g, function (m, n) { return String.fromCharCode(+n); })
+    .replace(/&#x([0-9a-f]+);/gi, function (m, n) { return String.fromCharCode(parseInt(n, 16)); })
+    .replace(/&([a-z]+);/gi, function (m, n) { return named[n.toLowerCase()] || m; });
 }
 
 /** Moves a photo to the Drive trash (recoverable for 30 days). Only files inside the images folder. */

@@ -8,8 +8,10 @@ Static site on GitHub Pages (no build step). Text comes from a Google Sheet and 
 
 Click the map in the About section three times (or add `#edit` to the address), then enter the passcode.
 
-- Every text on a bike is editable in place. Press, Shows, the description and the About text take **bold**, *italic*, highlight and links from the bar at the top: select the words, then press the button.
-- Engine is a dropdown; "+ New engine type" adds a choice for every bike and a new option in the Show filter.
+- A bike's name is four fields: Nickname (shown large and italic), Year, Model and Engine type.
+- Shows, the description and the About text each have their own **bold**, *italic*, highlight and link buttons above the box: select the words, then press the button.
+- Press sits under the description. Paste or drop an article link and the backend reads the article's title, publish date and favicon; the label, date and link stay editable, and the round arrow looks the link up again. If a site refuses to be read, the date is taken from the address when it has one.
+- Engine type is a dropdown; "+ New engine type" adds a choice for every bike and a new option in the Show filter.
 - Colors are a picked swatch plus a name. On the site they show as dots, and clicking one filters the page.
 - Tags: type and press Enter. Click the x to remove.
 - Photos: "+ Add photos" uploads straight to the bike's Drive folder (large files are shrunk to 2400 px first). The x moves a photo to the Drive trash. Arrows change the order.
@@ -38,11 +40,13 @@ Everything lives in the **Blunk's Garage** folder in Google Drive (ab@xerophytel
 | --- | --- |
 | `order` | Sort order on the page, lowest first |
 | `slug` | Short id, lowercase with dashes (`silver-wasp`). Must match the bike's photo folder name |
-| `name`, `model` | The two lines in the left column |
+| `name` | The nickname, shown large and italic |
+| `year`, `model` | Model year and make/model, shown together on the line below |
 | `engine` | Engine type. Drives the **Show** filter, in the order of `engine_types` in Config |
 | `built`, `weight` | Shown as written. Leave blank to hide the line |
 | `colors` | Comma separated, each a name and a hex code: `Gulf blue #6bb7e0, Orange #f26b1d` |
-| `press`, `shows` | HTML from the editor, or by hand one per line: `Label \| https://url` makes a link |
+| `press` | One article per line: `Title \| https://url \| 2021-11-30 \| https://icon-url`. Only the title and link are required |
+| `shows` | HTML from the editor, or plain text |
 | `tags` | Comma separated. Shown under **Category**; clicking one filters the page |
 | `description` | HTML from the editor, or by hand: blank line = new paragraph, links as `[text](https://url)` |
 | `visible` | `FALSE` hides the bike without deleting the row |
@@ -53,9 +57,9 @@ Edits show up within about five minutes (the API caches). To see them immediatel
 
 **Filters.** Show (engine type), Category (tag) and color combine: a bike must match all that are set. Clicking the active tag or color again clears it. The current filter is kept in the URL, so a filtered view can be shared.
 
-**Logo.** Six views built on a trace of the original drawing: `stacked`, `badge`, `ridge`, `redwoods`, `sign`, `mark`. `logo_view` in Config picks one. Clicking the logo sends the bike for a lap; in the framed views (`badge`, `ridge`, `redwoods`) it leaves and returns inside the frame. All six are side by side at `/logos.html`, and `?logo=ridge` on the home page previews one without changing the sheet. A horizontal version sits in the bar that appears when scrolling.
+**Logo.** `logo_view` in Config picks one of ten. Six use a trace of the original bike drawing: `ridge`, `badge`, `redwoods`, `stacked`, `sign`, `mark`. Four are separate marks without it: `boxer`, `townsign`, `stripes`, `plate`. Clicking a bike logo sends the bike for a lap; in the framed views it leaves and returns inside the frame. All ten are side by side at `/logos.html`, and `?logo=boxer` on the home page previews one without changing the sheet.
 
-**Landscape.** The band behind the header is an abstract drawing of the Woodacre hills and redwoods. `header_art` in Config turns it `on` or `off`.
+**Header photo.** The photo behind the logo is `assets/header.jpg`. A file named `header.jpg` (or .png) in `images/site/` in Drive replaces it.
 
 ## Layout
 

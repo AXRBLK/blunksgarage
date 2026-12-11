@@ -3,7 +3,8 @@ export const BIKE = {"w": 438, "h": 226, "body": "M174.0 58.8Q173.5 58.0 172.1 5
 
 /* ---------- logo views ---------- */
 
-export const LOGO_VIEWS = ['stacked', 'badge', 'ridge', 'redwoods', 'sign', 'mark'];
+// the first six use the bike drawing; the last four are separate marks without it
+export const LOGO_VIEWS = ['ridge', 'badge', 'redwoods', 'stacked', 'sign', 'mark', 'boxer', 'townsign', 'stripes', 'plate'];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const RATIO = BIKE.h / BIKE.w;
 const bikeGroup = `<g class="bike"><g class="bike__body"><path fill-rule="evenodd" d="${BIKE.body}"/></g><g class="bike__front"><path fill-rule="evenodd" d="${BIKE.front}"/></g></g>`;
@@ -22,7 +23,7 @@ const GROVE = [[296, 240, 150, 17], [312, 240, 112, 21], [330, 240, 136, 18], [3
 
 /**
  * Abstract Woodacre: hazy ridges stepping back to the mountain, a grass slope, oaks and redwoods.
- * Drawn in a 400 x 240 box. fit "slice" crops to fill a frame; "none" stretches across a wide band.
+ * Drawn in a 400 x 240 box and cropped to fill whatever frame it is given.
  */
 export function scene(attrs = '', id = 'sky', { fit = 'xMidYMax slice', trees = true, sun = true } = {}) {
   return `<svg ${attrs} viewBox="0 0 400 240" preserveAspectRatio="${fit}" aria-hidden="true">
@@ -38,12 +39,6 @@ export function scene(attrs = '', id = 'sky', { fit = 'xMidYMax slice', trees = 
   </svg>`;
 }
 
-/** The header band: the valley stretched wide, with an unstretched stand of redwoods at the right. */
-export function band(id = 'sky-art') {
-  return scene('width="100%" height="100%"', id, { fit: 'none', trees: false, sun: false })
-    + `<svg class="art__grove" viewBox="270 80 130 160" preserveAspectRatio="xMaxYMax meet" aria-hidden="true"><path fill="#6d806f" d="${grove(GROVE)}"/><path fill="#5f7262" d="${grove([[288, 240, 170, 15], [322, 240, 158, 16], [356, 240, 176, 15], [392, 240, 164, 16]])}" opacity=".9"/></svg>`;
-}
-
 export function logoHtml(view, cfg = {}) {
   const title = esc(cfg.site_title || "Blunk's Garage"), place = esc(cfg.location || 'Woodacre, California');
   const ring = `${title} • ${place} • `;
@@ -56,7 +51,7 @@ export function logoHtml(view, cfg = {}) {
   // circle: the bike leaves and comes back inside the inner ring
   if (view === 'badge') return `<svg class="logo__badge" viewBox="0 0 320 320" aria-hidden="true">
       <clipPath id="clip-badge"><circle cx="160" cy="160" r="103"/></clipPath>
-      <circle cx="160" cy="160" r="154" class="logo__rim"/>${ringText(128, 798)}
+      <circle cx="160" cy="160" r="154" class="logo__disc"/><circle cx="160" cy="160" r="154" class="logo__rim"/>${ringText(128, 798)}
       <g clip-path="url(#clip-badge)">${bikeAt(68, 160 + 92 * RATIO, 184)}</g>
       <circle cx="160" cy="160" r="104" class="logo__rim logo__rim--thin"/>
     </svg>`;
@@ -64,7 +59,7 @@ export function logoHtml(view, cfg = {}) {
   // circle with the valley behind the bike
   if (view === 'ridge') return `<svg class="logo__badge" viewBox="0 0 320 320" aria-hidden="true">
       <clipPath id="clip-ridge"><circle cx="160" cy="160" r="103"/></clipPath>
-      <circle cx="160" cy="160" r="154" class="logo__rim"/>${ringText(128, 798)}
+      <circle cx="160" cy="160" r="154" class="logo__disc"/><circle cx="160" cy="160" r="154" class="logo__rim"/>${ringText(128, 798)}
       <g clip-path="url(#clip-ridge)">${scene('x="56" y="56" width="208" height="208"', 'sky-ridge', { fit: 'xMinYMax slice', trees: false })}
         <rect x="56" y="150" width="208" height="120" fill="#f3ebe2" opacity=".55"/>
         <path fill="#6d806f" d="M56 234C110 224 210 224 264 234V270H56Z"/>${bikeAt(74, 238, 172)}</g>
@@ -99,6 +94,58 @@ export function logoHtml(view, cfg = {}) {
       <text x="170" y="188" text-anchor="middle" class="logo__big" textLength="270" lengthAdjust="spacingAndGlyphs">${esc(rest.join(' ') || first)}</text>
       <g transform="rotate(-5 70 92)"><rect x="14" y="70" width="128" height="44" rx="4" class="logo__tab"/><text x="78" y="101" text-anchor="middle" class="logo__script">${esc(rest.length ? first : '')}</text></g>
       <text x="170" y="240" text-anchor="middle" class="logo__small" textLength="230">${place}</text>
+    </svg>`;
+  }
+
+  /* ----- marks without the bike drawing: California colors, German road-and-workshop forms ----- */
+  const GOLD = '#f2b33d', POPPY = '#ee6a2c', REDWOOD = '#8c3b2a';
+  const [first, ...rest] = (cfg.site_title || "Blunk's Garage").split(' ');
+  const upper = esc((cfg.site_title || "Blunk's Garage").toUpperCase()), PLACE = esc((cfg.location || 'Woodacre, California').toUpperCase());
+
+  // a boxer twin seen head-on, its crankcase a sun coming up over the horizon
+  if (view === 'boxer') {
+    const fins = side => [0, 1, 2, 3].map(k => { const h = k === 0 || k === 3 ? 46 : 54, x = side < 0 ? 64 + k * 12 : 213 + k * 12; return `<rect x="${x}" y="${112 - h / 2}" width="7" height="${h}" rx="3.5"/>`; }).join('');
+    return `<svg class="logo__wide" viewBox="0 0 320 226" aria-hidden="true">
+      <path d="M10 112H30M290 112H310" stroke="#111" stroke-width="4" stroke-linecap="round"/>
+      <g fill="#111"><rect x="54" y="107" width="60" height="10"/><rect x="206" y="107" width="60" height="10"/>${fins(-1)}${fins(1)}
+        <rect x="38" y="82" width="15" height="60" rx="7.5"/><rect x="267" y="82" width="15" height="60" rx="7.5"/></g>
+      <circle cx="160" cy="112" r="48" fill="#fff"/>
+      <path class="pop" d="M112 112A48 48 0 0 1 208 112Z" fill="${GOLD}"/>
+      <circle cx="160" cy="112" r="48" fill="none" stroke="#111" stroke-width="5"/><path d="M112 112H208" stroke="#111" stroke-width="5"/>
+      <text x="160" y="192" text-anchor="middle" class="din din--title" textLength="236">${upper}</text>
+      <text x="160" y="216" text-anchor="middle" class="din din--place" textLength="190">${PLACE}</text>
+    </svg>`;
+  }
+
+  // a German town-limit sign for a California town
+  if (view === 'townsign') return `<svg class="logo__wide" viewBox="0 0 340 190" aria-hidden="true">
+      <rect x="3" y="3" width="334" height="184" rx="18" fill="#fcd116" stroke="#111" stroke-width="3"/>
+      <rect x="13" y="13" width="314" height="164" rx="10" fill="none" stroke="#111" stroke-width="6"/>
+      <text x="170" y="92" text-anchor="middle" class="din din--sign" textLength="262" lengthAdjust="spacingAndGlyphs">${title}</text>
+      <path d="M34 116H306" stroke="#111" stroke-width="4"/>
+      <text x="170" y="153" text-anchor="middle" class="din din--sub">${place}</text>
+    </svg>`;
+
+  // rally-tank stripes in sunset colors beside a slanted wordmark
+  if (view === 'stripes') return `<svg class="logo__wide" viewBox="0 0 360 166" aria-hidden="true">
+      <g class="pop">${[GOLD, POPPY, REDWOOD].map((c, k) => { const x = 10 + k * 25; return `<path fill="${c}" d="M${x + 38} 14H${x + 55}L${x + 17} 122H${x}Z"/>`; }).join('')}</g>
+      <text x="112" y="100" class="din din--slant" textLength="238" lengthAdjust="spacingAndGlyphs">${esc(first.toUpperCase())}</text>
+      <text x="93" y="140" class="din din--wide" textLength="257">${esc((rest.join(' ') || 'Garage').toUpperCase())}</text>
+      <text x="93" y="161" class="din din--place" textLength="200">${PLACE}</text>
+    </svg>`;
+
+  // a German number plate: district code, two seals, initials and the year of the first Blunk's Garage
+  if (view === 'plate') {
+    const code = esc((cfg.location || 'Woodacre').replace(/[^a-z]/gi, '').slice(0, 2).toUpperCase());
+    const initials = esc((cfg.site_title || "Blunk's Garage").split(' ').map(w => w[0]).join('').toUpperCase());
+    return `<svg class="logo__wide" viewBox="0 0 360 146" aria-hidden="true">
+      <rect x="3" y="3" width="354" height="100" rx="13" fill="#fff" stroke="#111" stroke-width="5"/>
+      <path d="M8 16a8 8 0 0 1 8-8H48V98H16a8 8 0 0 1-8-8Z" fill="${POPPY}"/>
+      <circle cx="28" cy="36" r="9" fill="${GOLD}"/><text x="28" y="86" text-anchor="middle" class="din din--band">CA</text>
+      <text x="60" y="80" class="din din--plate" textLength="80" lengthAdjust="spacingAndGlyphs">${code}</text>
+      <g class="pop"><circle cx="158" cy="36" r="10" fill="${GOLD}"/><circle cx="158" cy="68" r="10" fill="${REDWOOD}"/></g>
+      <text x="178" y="80" class="din din--plate" textLength="166" lengthAdjust="spacingAndGlyphs">${initials} ${esc(cfg.plate_number || '1929')}</text>
+      <text x="180" y="134" text-anchor="middle" class="din din--place" textLength="330">${upper} • ${PLACE}</text>
     </svg>`;
   }
 

@@ -1,5 +1,5 @@
 import { API_URL } from './config.js';
-import { LOGO_VIEWS, logoHtml, band, ride } from './logo.js';
+import { LOGO_VIEWS, logoHtml, ride } from './logo.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const CACHE_KEY = 'blunksgarage-site-v2';
@@ -67,6 +67,30 @@ export function links(text) {
   }).join(', ');
 }
 
+/**
+ * Press items, one per line in the sheet: "Title | https://url | 2021-11-30 | https://icon".
+ * Older cells may hold just "Label | url" or editor HTML with links; both still read.
+ */
+export function press(text) {
+  text = String(text ?? '').trim();
+  if (!text) return [];
+  if (isHtml(text)) {
+    const doc = new DOMParser().parseFromString(text, 'text/html');
+    return [...doc.querySelectorAll('a[href]')].map(el => ({ title: el.textContent.trim(), url: safeUrl(el.getAttribute('href')), date: '', icon: '' })).filter(i => i.url);
+  }
+  return text.split('\n').map(l => l.split('|').map(x => x.trim())).filter(p => p.some(Boolean))
+    .map(([title = '', url = '', date = '', icon = '']) => ({ title, url: safeUrl(url), date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : '', icon: safeUrl(icon) }));
+}
+export const pressText = items => items.map(i => [i.title, i.url, i.date, i.icon].map(v => String(v || '').replace(/[|\n]/g, ' ').trim()).join(' | ')).join('\n');
+export const hostOf = url => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; } };
+/** What can be told from the address alone: many sites put the date in the path (/2021/11/30/...). */
+export function pressGuess(url) {
+  const m = String(url).match(/\/((?:19|20)\d{2})\/(0[1-9]|1[0-2])\/(0[1-9]|[12]\d|3[01])(?:\/|$)/);
+  const host = hostOf(url);
+  return { date: m ? `${m[1]}-${m[2]}-${m[3]}` : '', icon: host ? `https://www.google.com/s2/favicons?sz=64&domain=${encodeURIComponent(host)}` : '', host };
+}
+export const niceDate = iso => { const [y, m, d] = iso.split('-').map(Number); return y ? new Date(y, m - 1, d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : ''; };
+
 /** "Gulf blue #6bb7e0, Orange #f26b1d" to [{name, hex}]. */
 export function colors(text) {
   return list(text).map(c => { const m = c.match(/^(.*?)\s*(#[0-9a-f]{3,8})$/i); return m ? { name: m[1].trim() || m[2], hex: m[2] } : { name: c, hex: '' }; });
@@ -109,12 +133,12 @@ export function render() {
   document.title = cfg.site_title || "Blunk's Garage";
   $('#welcome').textContent = cfg.welcome_text || '';
   $('#bar .logo').innerHTML = logoHtml('horizontal', cfg);
+  // header photo: a file named header.* in images/site, else the copy in the repo
+  const hero = (state.site.site || []).find(i => /^header/i.test(i.name)), heroSrc = hero ? imgUrl(hero, 2400) : 'assets/header.jpg';
+  if ($('#hero').dataset.src !== heroSrc) { $('#hero').dataset.src = heroSrc; $('#hero').onerror = () => { $('#hero').onerror = null; $('#hero').src = 'assets/header.jpg'; }; $('#hero').src = heroSrc; }
   // ?logo=ridge previews a view without changing the sheet
   const view = new URLSearchParams(location.search).get('logo') || cfg.logo_view || 'stacked';
   if (!$('#logo').innerHTML || view !== state.logoView) setLogo(view, !$('#logo').innerHTML);
-  const art = $('#art'), on = String(cfg.header_art || 'on').toLowerCase() !== 'off';
-  if (on && !art.innerHTML) art.innerHTML = band();
-  art.hidden = !on;
 
   if (state.editing && state.adminRender) { $('#filters').innerHTML = ''; state.adminRender(); pills(cfg); return; }
 
@@ -155,17 +179,29 @@ function pills(cfg) {
 export const galleries = {};
 export const caption = name => name.replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' ');
 
+function pressHtml(b) {
+  const items = press(b.press).filter(i => i.url || i.title);
+  if (!items.length) return '';
+  return `<div class="press"><h3>Press</h3><ul>${items.map(i => {
+    const g = pressGuess(i.url), date = i.date || g.date, icon = i.icon || g.icon;
+    return `<li>${icon ? `<img class="press__ico" src="${esc(icon)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span class="press__ico"></span>'}
+      <span>${i.url ? `<a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title || g.host)}</a>` : esc(i.title)}
+      <small class="mono">${esc([g.host, date && niceDate(date)].filter(Boolean).join(' \u00b7 '))}</small></span></li>`;
+  }).join('')}</ul></div>`;
+}
+
 function bikeHtml(b, cfg) {
   galleries[b.slug] = b.images || [];
   const dots = colors(b.colors).map(c => `<a href="#" class="swatch${same(c.name, state.color) ? ' is-on' : ''}" data-color="${esc(c.name)}" title="${esc(c.name)}" aria-label="Color: ${esc(c.name)}" style="--c:${esc(c.hex || '#ccc')}"></a>`).join('');
-  const meta = [['Built', esc(b.built)], ['Weight', esc(b.weight)], ['Colors', dots], ['Press', links(b.press)], ['Shows', links(b.shows)]]
+  const meta = [['Built', esc(b.built)], ['Weight', esc(b.weight)], ['Colors', dots], ['Shows', links(b.shows)]]
     .filter(([, v]) => v).map(([k, v]) => `<div><b>${k}:</b> ${v}</div>`).join('');
   const tags = list(b.tags).map(t => `<a href="#" data-tag="${esc(t)}" class="${same(t, state.tag) ? 'is-on' : ''}">${esc(t)}</a>`).join(', ');
   const thumbs = (b.images || []).map((im, i) =>
     `<button class="thumb" type="button" data-i="${i}" aria-label="Open photo ${i + 1} of ${esc(b.name)}"><img loading="lazy" data-id="${esc(im.id || '')}" data-w="640" src="${esc(imgUrl(im, 640))}" alt="${esc(b.name)}, photo ${i + 1}"></button>`).join('');
   return `<article class="bike-row" id="${esc(b.slug)}">
-    <header><h2 class="label">${esc(b.name)}</h2><p class="mono">${esc(b.model)}</p></header>
-    <div class="bike-row__text"><div class="meta">${meta}</div><div class="prose">${rich(b.description)}</div></div>
+    <header><h2 class="nick">${esc(b.name)}</h2><p class="mono">${esc([b.year, b.model].filter(Boolean).join(' '))}</p>
+      ${engineOf(b) ? `<p class="mono"><a href="#" data-engine="${esc(engineOf(b))}" title="Show all ${esc(engineOf(b))} bikes">${esc(engineOf(b))}</a></p>` : ''}</header>
+    <div class="bike-row__text"><div class="meta">${meta}</div><div class="prose">${rich(b.description)}</div>${pressHtml(b)}</div>
     <div class="bike-row__tags">${tags ? `<h3>${esc(cfg.tags_label || 'Category')}</h3><p class="mono">${tags}</p>` : ''}</div>
     <div class="thumbs" data-gallery="${esc(b.slug)}">${thumbs}</div>
   </article>`;
