@@ -526,7 +526,7 @@ async function importListing(box) {
 
 /* ---------- eraser: paint parts out of a cutout, then save it as the new cutout ---------- */
 
-let erase = null; // { slug, canvas, history: [ImageData], brush }
+let erase = null; // { slug, canvas, history: [canvas snapshots], brush }
 
 async function startErase(b) {
   if (busy || !cutSrc(b)) return;
@@ -535,27 +535,48 @@ async function startErase(b) {
     const canvas = await toEditable(cutSrc(b));
     canvas.className = 'eraser__canvas';
     const ctx = canvas.getContext('2d');
-    let last = null;
-    const at = e => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * canvas.width / r.width, y: (e.clientY - r.top) * canvas.height / r.height }; };
-    const stroke = (p, q) => {
+    let last = null, ringAt = null, ringFrame = 0;
+    /* The canvas is shown scaled to fit its box, so map the pointer onto the picture actually drawn
+       (centred, letterboxed), not onto the whole element. */
+    const fit = () => {
+      const r = canvas.getBoundingClientRect(), k = Math.min(r.width / canvas.width, r.height / canvas.height);
+      return { r, k, ox: (r.width - canvas.width * k) / 2, oy: (r.height - canvas.height * k) / 2 };
+    };
+    const at = (e, f = fit()) => ({ x: (e.clientX - f.r.left - f.ox) / f.k, y: (e.clientY - f.r.top - f.oy) / f.k });
+    const stroke = pts => {
       ctx.save(); ctx.globalCompositeOperation = 'destination-out';
       ctx.lineWidth = Math.max(2, canvas.width * erase.brush / 100); ctx.lineCap = ctx.lineJoin = 'round';
-      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke(); ctx.restore();
+      ctx.beginPath();
+      if (pts.length === 1) { ctx.arc(pts[0].x, pts[0].y, ctx.lineWidth / 2, 0, Math.PI * 2); ctx.fill(); } // a single tap still takes out a dot
+      else { ctx.moveTo(pts[0].x, pts[0].y); for (const p of pts.slice(1)) ctx.lineTo(p.x, p.y); ctx.stroke(); }
+      ctx.restore();
+    };
+    /* Snapshot for Undo by copying the canvas (stays on the graphics card; reading pixels back stalled each stroke). */
+    const snap = () => { const c = document.createElement('canvas'); c.width = canvas.width; c.height = canvas.height; c.getContext('2d').drawImage(canvas, 0, 0); return c; };
+    const moveRing = () => {
+      ringFrame = 0;
+      const ring = canvas.parentElement?.querySelector('.eraser__ring');
+      if (!ring || !erase || !ringAt) return;
+      const f = fit(), size = canvas.width * erase.brush / 100 * f.k, box = canvas.parentElement.getBoundingClientRect();
+      Object.assign(ring.style, { width: `${size}px`, height: `${size}px`, transform: `translate3d(${ringAt.x - box.left - size / 2}px, ${ringAt.y - box.top - size / 2}px, 0)`, display: 'block' });
     };
     canvas.addEventListener('pointerdown', e => {
       if (!erase) return;
-      erase.history.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+      erase.history.push(snap());
       if (erase.history.length > 25) erase.history.shift();
       canvas.setPointerCapture(e.pointerId);
-      last = at(e); stroke(last, last);
+      last = at(e); stroke([last]);
       e.preventDefault();
     });
     canvas.addEventListener('pointermove', e => {
-      const p = at(e), ring = canvas.parentElement?.querySelector('.eraser__ring');
-      if (ring && erase) { const r = canvas.getBoundingClientRect(), size = r.width * erase.brush / 100; Object.assign(ring.style, { width: `${size}px`, height: `${size}px`, left: `${e.clientX - r.left}px`, top: `${e.clientY - r.top}px`, display: 'block' }); }
-      if (last) { stroke(last, p); last = p; }
+      ringAt = { x: e.clientX, y: e.clientY };
+      if (!ringFrame) ringFrame = requestAnimationFrame(moveRing);
+      if (!last) return;
+      const f = fit(), evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+      const pts = [last, ...(evs.length ? evs : [e]).map(ev => at(ev, f))];
+      stroke(pts); last = pts[pts.length - 1];
     });
-    canvas.addEventListener('pointerleave', () => { const ring = canvas.parentElement?.querySelector('.eraser__ring'); if (ring) ring.style.display = 'none'; });
+    canvas.addEventListener('pointerleave', () => { ringAt = null; const ring = canvas.parentElement?.querySelector('.eraser__ring'); if (ring) ring.style.display = 'none'; });
     const end = () => { if (!last) return; last = null; const u = $('[data-act="erase-undo"]'); if (u) u.disabled = !erase?.history.length; };
     canvas.addEventListener('pointerup', end);
     canvas.addEventListener('pointercancel', end);
@@ -580,7 +601,9 @@ function mountEraser() {
 
 function eraseUndo() {
   if (!erase || !erase.history.length) return;
-  erase.canvas.getContext('2d').putImageData(erase.history.pop(), 0, 0);
+  const ctx = erase.canvas.getContext('2d');
+  ctx.clearRect(0, 0, erase.canvas.width, erase.canvas.height);
+  ctx.drawImage(erase.history.pop(), 0, 0);
   const u = $('[data-act="erase-undo"]'); if (u) u.disabled = !erase.history.length;
 }
 

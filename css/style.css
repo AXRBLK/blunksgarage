@@ -532,7 +532,7 @@ body[data-buttons="enamel"] #tip { background: #2c4fa8; color: var(--poster-face
 /* editor: eraser for a cutout */
 .eraser__view { position: relative; padding: 10px; border-radius: 3px; background: repeating-conic-gradient(#ececec 0 25%, #fff 0 50%) 0 0 / 16px 16px; overflow: hidden; }
 .eraser__canvas { display: block; width: 100%; height: auto; max-height: 260px; object-fit: contain; cursor: none; touch-action: none; }
-.eraser__ring { display: none; position: absolute; pointer-events: none; transform: translate(-50%, -50%); border: 1.5px solid #b3261e; border-radius: 50%; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.8); }
+.eraser__ring { display: none; position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; border: 1.5px solid #b3261e; border-radius: 50%; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.8); }
 .eraser + .cutbox__new { display: none; }
 
 /* ---------- grid view: bike_view = grid ---------- */
