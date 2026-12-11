@@ -1,6 +1,6 @@
 import { API_URL } from './config.js';
 // Bumped with each change to the editor or cutout code, so browsers fetch the new files instead of a cached copy.
-export const BUILD = '20261211g';
+export const BUILD = '20261211h';
 import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -217,6 +217,39 @@ let paradeKey = '', flow = 0;
  * trackpad, touch, drag or arrow keys, and the roll waits a few seconds after any touch. Clicking a bike
  * opens its section below. A bike without a cutout is not in the row.
  */
+/* ---------- phones: the bikes wait in the garage until the slider pulls them out ---------- */
+const phone = matchMedia('(max-width: 620px)');
+let pulled = (() => { try { return sessionStorage.getItem('bg-pulled') === '1'; } catch { return false; } })() || /^#bike=/.test(location.hash);
+const gated = () => phone.matches && !pulled && document.body.dataset.view === 'ride';
+const garageW = () => (phone.matches ? $('#garage')?.offsetWidth || 0 : 0);
+function setDoor(p) { const d = $('#garage .garage__door'); if (d) d.style.transform = `translateY(${-p * 42}px)`; }
+function pullOut() {
+  if (pulled) return;
+  pulled = true;
+  try { sessionStorage.setItem('bg-pulled', '1'); } catch { /* private mode */ }
+  document.body.classList.add('is-pulled');
+  setDoor(1);
+  parade.held = 0;
+}
+(function pullSlider() {
+  const el = $('#pull'), knob = el && $('.pull__knob', el);
+  if (!el) return;
+  if (pulled) { document.body.classList.add('is-pulled'); setDoor(1); }
+  let start = null, p = 0;
+  const span = () => el.clientWidth - knob.offsetWidth;
+  const show = v => { p = Math.max(0, Math.min(1, v)); knob.style.transform = `translateX(${p * span()}px)`; setDoor(p); el.setAttribute('aria-valuenow', Math.round(p * 100)); };
+  const settle = () => {
+    knob.classList.add('is-settling');
+    if (p > 0.7) { show(1); pullOut(); } else show(0);
+    setTimeout(() => knob.classList.remove('is-settling'), 260);
+  };
+  knob.addEventListener('pointerdown', e => { if (pulled) return; start = { x: e.clientX, p }; knob.setPointerCapture(e.pointerId); knob.classList.add('is-held'); e.preventDefault(); });
+  knob.addEventListener('pointermove', e => { if (start) show(start.p + (e.clientX - start.x) / span()); });
+  const up = e => { if (!start) return; const tap = Math.abs(e.clientX - start.x) < 4; start = null; knob.classList.remove('is-held'); if (tap) { show(1); pullOut(); } else settle(); };
+  knob.addEventListener('pointerup', up); knob.addEventListener('pointercancel', up);
+  el.addEventListener('keydown', e => { if (/^(ArrowRight|Enter| )$/.test(e.key)) { e.preventDefault(); show(1); pullOut(); } });
+})();
+
 function parade() {
   loadCutouts();
   const box = $('#parade');
@@ -265,14 +298,14 @@ function parade() {
     const track = box.firstElementChild;
     // x is the track's offset: it starts fully off the left edge, so the bikes ride in, and grows as they move right
     let led = keep != null; // true once the row has filled the header and is looping
-    parade.x = keep != null ? keep : -full;
+    parade.x = keep != null ? keep : -full + garageW() * 0.82; // phones: the leading bike waits just inside the garage
     parade.target = null;
     const fit = () => { // keep x inside the loop, so the repeat is seamless whichever way it is pushed
       if (!led && parade.x >= W - full) led = true;
       if (led) { while (parade.x > 0) parade.x -= one; while (parade.x < W - full) parade.x += one; }
       else if (parade.x < -full) parade.x = -full;
     };
-    parade.nudge = dx => { parade.x += dx; fit(); track.style.transform = `translate3d(${parade.x}px,0,0)`; };
+    parade.nudge = dx => { if (gated()) return; parade.x += dx; fit(); track.style.transform = `translate3d(${parade.x}px,0,0)`; };
     parade.rolling = true;
     rowLoading(false);
     let last = 0;
@@ -282,7 +315,7 @@ function parade() {
       if (parade.target != null) { // a chevron press: ease toward the spot
         const d = parade.target - parade.x;
         if (Math.abs(d) < 0.5) { parade.x = parade.target; parade.target = null; } else parade.x += d * Math.min(1, dt / 120);
-      } else if (!still && !parade.over && t >= (parade.held || 0)) parade.x += dt * speed / 1000; // one steady pace, to the right
+      } else if (!still && !gated() && !parade.over && t >= (parade.held || 0)) parade.x += dt * (phone.matches && !led ? Math.max(speed * 2.5, 60) : speed) / 1000; // one steady pace, to the right (phones: out of the garage a little quicker)
       const before = parade.x; fit();
       if (parade.target != null) parade.target += parade.x - before;
       track.style.transform = `translate3d(${parade.x}px,0,0)`;

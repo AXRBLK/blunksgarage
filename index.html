@@ -21,6 +21,24 @@
     <p id="rowload" role="status">Building bikes<span class="rowload__dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></p>
     <div id="grid" hidden></div>
     <div id="parade" tabindex="0" aria-label="The bikes, oldest first. Scroll sideways and pick one." hidden></div>
+    <div id="garage" aria-hidden="true"><svg viewBox="0 0 100 92" preserveAspectRatio="xMinYMax meet">
+      <defs><clipPath id="garage-door"><rect x="20" y="46" width="60" height="44"/></clipPath></defs>
+      <rect x="9" y="34" width="82" height="56" class="garage__wall"/>
+      <polygon points="3,36 50,6 97,36" class="garage__roof"/>
+      <text x="50" y="30" text-anchor="middle" class="garage__sign">BLUNK'S</text>
+      <rect x="20" y="46" width="60" height="44" class="garage__dark"/>
+      <g clip-path="url(#garage-door)"><g class="garage__door">
+        <rect x="20" y="46" width="60" height="44" class="garage__slats"/>
+        <path d="M20 53.3h60M20 60.6h60M20 67.9h60M20 75.2h60M20 82.5h60" class="garage__lines"/>
+        <rect x="45" y="84" width="10" height="2.4" rx="1" class="garage__handle"/>
+      </g></g>
+      <path d="M20 90V46h60v44" class="garage__frame"/>
+      <path d="M0 90.5h100" class="garage__ground"/>
+    </svg></div>
+    <div id="pull" role="slider" aria-label="Pull the bikes out of the garage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+      <span class="pull__track"><span class="pull__hint">Pull the bikes out</span><svg class="pull__arrows" viewBox="0 0 30 12" aria-hidden="true"><polyline points="2,1 7,6 2,11"/><polyline points="12,1 17,6 12,11"/><polyline points="22,1 27,6 22,11"/></svg></span>
+      <span class="pull__knob"><svg viewBox="0 0 24 14" aria-hidden="true"><circle cx="5" cy="10" r="3.4"/><circle cx="19" cy="10" r="3.4"/><path d="M5 10l4-5h5l2 2h3M9 5l-1-2h-2M14 5l-1 5h-4"/></svg></span>
+    </div>
     <button type="button" class="rowchev rowchev--l" data-row="-1" aria-label="Scroll the bikes back"><svg viewBox="0 0 12 28" aria-hidden="true"><polyline points="10,2 2,14 10,26"/></svg></button>
     <button type="button" class="rowchev rowchev--r" data-row="1" aria-label="Scroll the bikes on"><svg viewBox="0 0 12 28" aria-hidden="true"><polyline points="2,2 10,14 2,26"/></svg></button>
     <button id="logo" class="logo" type="button" aria-label="Blunk's Garage logo. Click to send the bike for a lap."></button>

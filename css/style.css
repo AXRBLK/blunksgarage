@@ -610,3 +610,37 @@ body[data-view="grid"] #rowload { left: 50%; bottom: 50%; transform: translateX(
 @keyframes cutwork-breathe { 50% { opacity: 0.95; } }
 .cutbox.is-working > :not(h3):not(.cutwork) { opacity: 0.35; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .wheel, #adminbar.is-busy::after, .cutwork__sweep, .cutwork img, .adminbar__status .dots i { animation: none; opacity: 1; } }
+
+/* ---------- phones, ride view: a garage at the left of the row and a slider that pulls the bikes out ---------- */
+#garage, #pull { display: none; }
+@media (max-width: 620px) {
+  body[data-view="ride"] { --garage: calc(var(--rowh) * 1.06); }
+  /* the bikes are only seen right of the garage's wall, so they come out of it rather than pass behind it */
+  body[data-view="ride"] #parade { clip-path: inset(-40px 0 0 calc(var(--garage) * 0.9)); }
+  body[data-view="ride"] .rowchev--l { left: calc(var(--garage) * 0.9); }
+  body[data-view="ride"] #garage { display: block; position: absolute; left: calc(var(--garage) * -0.09); bottom: 0; z-index: 2; height: calc(var(--rowh) * 0.98); width: calc(var(--rowh) * 1.06); pointer-events: none; }
+  #garage svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .garage__wall { fill: var(--poster-face); stroke: var(--poster-ink); stroke-width: 1.6; }
+  .garage__roof { fill: var(--poster-side); stroke: var(--poster-ink); stroke-width: 1.6; stroke-linejoin: round; }
+  .garage__sign { font: 700 8.5px var(--mark); letter-spacing: 0.06em; fill: var(--poster-face); }
+  .garage__dark { fill: #1f2026; }
+  .garage__slats { fill: #d9cfb6; }
+  .garage__lines { stroke: var(--poster-ink); stroke-width: 0.8; opacity: 0.55; fill: none; }
+  .garage__handle { fill: var(--poster-ink); }
+  .garage__frame { fill: none; stroke: var(--poster-ink); stroke-width: 1.6; }
+  .garage__ground { stroke: var(--poster-ink); stroke-width: 1.2; }
+  .garage__door { transition: transform 0.25s ease; }
+  body[data-view="ride"] #pull { display: block; position: absolute; z-index: 3; left: calc(var(--rowh) * 1.06 + 12px); right: var(--pad); bottom: calc(var(--rowh) * 0.3); height: 46px; touch-action: pan-y; }
+  body.is-pulled #pull { opacity: 0; pointer-events: none; transition: opacity 0.4s ease 0.2s; }
+  body[data-view="ride"]:not(.is-pulled) .rowchev, body[data-view="ride"]:not(.is-pulled) #rowload { display: none !important; }
+  .pull__track { position: absolute; inset: 50% 0 auto 0; height: 0; border-top: 1.5px dashed var(--poster-face); display: flex; justify-content: flex-end; align-items: center; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6)); }
+  .pull__hint { position: absolute; left: 66px; top: -1.9em; font: 700 0.72rem var(--mark); letter-spacing: 0.12em; text-transform: uppercase; color: var(--poster-face); }
+  .pull__arrows { width: 34px; height: 14px; margin-right: 2px; transform: translateY(-1px); fill: none; stroke: var(--poster-face); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; animation: pull-nudge 1.6s ease-in-out infinite; }
+  @keyframes pull-nudge { 50% { transform: translate(4px, -1px); opacity: 0.6; } }
+  .pull__knob { position: absolute; left: 0; top: 0; width: 56px; height: 46px; display: grid; place-items: center; border-radius: 3px; cursor: grab; touch-action: none;
+    background: var(--poster-face); color: var(--poster-ink);
+    box-shadow: -1px 1px 0 var(--poster-side), -2px 2px 0 var(--poster-side), -3px 3px 0 var(--poster-side), -4px 4px 0 var(--poster-side), -5px 5px 0 var(--poster-side), -6px 6px 0 var(--poster-deep); }
+  .pull__knob.is-held { cursor: grabbing; box-shadow: -1px 1px 0 var(--poster-side), -2px 2px 0 var(--poster-side), -3px 3px 0 var(--poster-deep); translate: -3px 3px; }
+  .pull__knob.is-settling { transition: transform 0.25s ease; }
+  .pull__knob svg { width: 32px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+}
