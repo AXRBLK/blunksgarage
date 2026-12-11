@@ -1,7 +1,7 @@
 // The editor. Loaded only after three clicks on the map (or #edit in the address).
 // Works on a draft copy of the site; nothing reaches the sheet until Save.
 import { LOGO_VIEWS } from './logo.js';
-import { state, render, loading, API_URL, esc, list, same, cleanHtml, rich, links, colors, engineOf, builtOf, builtYear, imgUrl, useSite, press, pressText, pressGuess, cutData, cutSrc, cutAdj, cutStyle, cutSize, BUILD } from './app.js';
+import { state, render, loading, API_URL, esc, list, same, cleanHtml, rich, links, colors, engineOf, builtOf, builtYear, imgUrl, useSite, press, pressText, pressGuess, instaDate, cutData, cutSrc, cutAdj, cutStyle, cutSize, BUILD } from './app.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -500,10 +500,13 @@ async function lookUp(b, k) {
     const items = press(b.press), it = items[k];
     if (it && it.url === url) {
       if (d.title) it.title = d.title;
-      if (d.date) it.date = d.date;
+      const fromLink = instaDate(url);
+      if (fromLink) it.date = fromLink; // exact, from the post code
+      else if (d.date) it.date = d.date;
       if (d.icon) it.icon = d.icon;
       b.press = pressText(items);
-      if (!d.fetched) note = 'That site would not let the page be read, so the label and date come from the address. Edit them as needed.';
+      if (fromLink) note = d.title ? 'Instagram post: date taken from the link, caption filled in. Edit the label as needed.' : 'Instagram post: date taken from the link. Instagram would not share the caption, so type a label.';
+      else if (!d.fetched) note = 'That site would not let the page be read, so the label and date come from the address. Edit them as needed.';
       else if (!d.date && !it.date) note = 'Found the title but no publish date. Add the date by hand if you know it.';
     }
   } catch (err) { note = `Could not look the link up (${err.message}). The label and date can be typed in.`; }

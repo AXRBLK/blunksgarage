@@ -298,6 +298,28 @@ function upload_(req) {
  * Looks up a press link for the editor: article title, publish date, site name and favicon.
  * Whatever cannot be read from the page comes back empty and the editor fills in what it can from the URL.
  */
+/** Instagram post: the caption from the post's public embed page (best effort; Instagram often refuses),
+    and the date from the post code itself. The caption becomes the label. */
+function instagram_(code, out) {
+  out.icon = 'https://www.google.com/s2/favicons?sz=64&domain=instagram.com';
+  var caption = '';
+  try {
+    var res = UrlFetchApp.fetch('https://www.instagram.com/p/' + code + '/embed/captioned/', { muteHttpExceptions: true, followRedirects: true, headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15' } });
+    if (res.getResponseCode() === 200) {
+      var html = res.getContentText();
+      var m = html.match(/<div class="Caption">([\s\S]*?)<div class="CaptionComments/i);
+      if (m) caption = decode_(m[1].replace(/<a[^>]*class="CaptionUsername"[^>]*>[\s\S]*?<\/a>/i, '').replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, ' '));
+    }
+  } catch (err) { /* no caption */ }
+  if (!caption && out.title) { // og:title reads 'Name on Instagram: "caption"'
+    var t = out.title.match(/on Instagram:\s*["\u201c]?([\s\S]+?)["\u201d]?\s*$/i);
+    if (t) caption = t[1];
+  }
+  caption = caption.replace(/\s+/g, ' ').trim();
+  if (caption) { out.title = caption.length > 120 ? caption.slice(0, 117).replace(/\s+\S*$/, '') + '\u2026' : caption; out.fetched = true; }
+  else if (/^(Instagram|Login)/i.test(out.title)) out.title = '';
+}
+
 function preview_(req) {
   var url = String(req.url || '').trim();
   if (!/^https?:\/\/[^\s]+$/i.test(url)) throw new Error('That does not look like a web link.');
@@ -337,6 +359,8 @@ function preview_(req) {
       break;
     }
   }
+  var code = url.match(/instagram\.com\/(?:[\w.]+\/)?(?:p|reel|reels|tv)\/([A-Za-z0-9_-]{6,})/i);
+  if (code) instagram_(code[1], out);
   out.title = out.title.replace(/\s+/g, ' ').trim().slice(0, 200);
   return out;
 }

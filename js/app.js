@@ -85,11 +85,23 @@ export function press(text) {
 }
 export const pressText = items => items.map(i => [i.title, i.url, i.date, i.icon].map(v => String(v || '').replace(/[|\n]/g, ' ').trim()).join(' | ')).join('\n');
 export const hostOf = url => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; } };
+/** An Instagram post's code (instagram.com/p/DfdIBZgkme_) holds the moment it was posted: the post number's
+    top bits are milliseconds since Instagram's own start date. So the date comes from the link, without reading the page. */
+export function instaDate(url) {
+  const m = String(url).match(/instagram\.com\/(?:[\w.]+\/)?(?:p|reel|reels|tv)\/([A-Za-z0-9_-]{6,})/i);
+  if (!m) return '';
+  const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  let n = 0n;
+  for (const ch of m[1].slice(0, 11)) n = n * 64n + BigInt(A.indexOf(ch));
+  const ms = Number(n >> 23n) + 1314220021721, d = new Date(ms);
+  if (!(ms > Date.UTC(2010, 9, 1)) || ms > Date.now() + 864e5) return '';
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); // the day as it was here
+}
 /** What can be told from the address alone: many sites put the date in the path (/2021/11/30/...). */
 export function pressGuess(url) {
   const m = String(url).match(/\/((?:19|20)\d{2})\/(0[1-9]|1[0-2])\/(0[1-9]|[12]\d|3[01])(?:\/|$)/);
   const host = hostOf(url);
-  return { date: m ? `${m[1]}-${m[2]}-${m[3]}` : '', icon: host ? `https://www.google.com/s2/favicons?sz=64&domain=${encodeURIComponent(host)}` : '', host };
+  return { date: m ? `${m[1]}-${m[2]}-${m[3]}` : instaDate(url), icon: host ? `https://www.google.com/s2/favicons?sz=64&domain=${encodeURIComponent(host)}` : '', host };
 }
 export const niceDate = iso => { const [y, m, d] = iso.split('-').map(Number); return y ? new Date(y, m - 1, d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : ''; };
 
