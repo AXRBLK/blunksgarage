@@ -380,3 +380,6 @@ select.ed { width: auto; min-width: 8em; }
 .bike-row { scroll-margin-top: 130px; }
 
 .logo__marker { fill: none; stroke: #111; stroke-width: 6.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* the same spaced capitals as the lettering around the circle logos */
+.logo__caps { font: 700 19px var(--mark); fill: #111; }

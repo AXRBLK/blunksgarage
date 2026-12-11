@@ -6,24 +6,23 @@ export const SCRIPT = {"w": 324, "h": 118, "blunk": "M169.3 36.3Q169.2 36.0 168.
 
 /**
  * "GARAGE" lettered to sit beside the traced signature. The signature has no G, A or E to trace, so these
- * are drawn as single marker strokes in its manner: small capitals, leaning forward, climbing a little,
- * with round ends and slightly rough edges. Drawn in the signature's own units (its small letters are
- * about 36 tall), so the two can share one scale.
+ * are drawn as single marker strokes in its manner: capitals leaning forward and climbing a little, a big
+ * initial G to answer the big B, round ends and slightly rough edges. Drawn in the signature's own units
+ * (its small letters are about 38 tall), so the two can share one scale.
  */
 const GARAGE = [
-  'M25 9C20 2 8 3 5 15C2 27 9 36 19 34C25 32 27 27 26 21L15 22',            // G
-  'M2 36L14 3L23 35M7 24L20 22',                                              // A
-  'M4 36L7 5C18 1 25 8 19 15C15 19 9 20 6 20L23 35',                          // R
-  'M2 36L14 3L23 35M7 24L20 22',                                              // A
-  'M25 9C20 2 8 3 5 15C2 27 9 36 19 34C25 32 27 27 26 21L15 22',            // G
-  'M21 4L7 6L4 35L21 32M6 20L17 18'                                           // E
+  // [path, x, y of its top relative to the baseline, tilt in degrees]
+  ['M52 17C42 0 15 2 7 29C0 57 17 75 39 69C51 65 55 54 53 41L31 43', 0, -58, 0],   // big G, dipping below the line like the B
+  ['M2 40L15 3L25 39M7 26L22 24', 60, -42, -2],                                     // A
+  ['M4 40L7 6C20 1 28 9 21 17C17 21 10 22 6 22L26 39', 93, -44, 1],                 // R
+  ['M3 40L13 5L26 40M8 27L21 27', 126, -45, -3],                                    // A
+  ['M27 10C21 2 8 4 5 17C2 31 10 40 21 37C27 35 29 30 28 23L16 24', 158, -47, 2],  // G
+  ['M23 4L8 7L5 39L23 36M7 22L19 20', 193, -49, -1]                                 // E
 ];
-/** The hand-lettered word as SVG, its baseline at y = 0 and its left edge at x = 0. Width is about 185. */
+/** The hand-lettered word as SVG, its baseline at y = 0 and its left edge at x = 0. About 222 wide. */
 function handGarage(id) {
-  let x = 0;
-  const letters = GARAGE.map((d, i) => { const g = `<path d="${d}" transform="translate(${x} ${-36 - i * 1.6})"/>`; x += i === 2 ? 30 : 31; return g; }).join('');
-  return `<filter id="${id}" x="-5%" y="-20%" width="110%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2"/></filter>
-    <g class="logo__marker" filter="url(#${id})" transform="skewX(-16)">${letters}</g>`;
+  return `<filter id="${id}" x="-5%" y="-20%" width="110%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4"/></filter>
+    <g class="logo__marker" filter="url(#${id})" transform="skewX(-15)">${GARAGE.map(([d, x, y, r]) => `<path d="${d}" transform="translate(${x} ${y}) rotate(${r} 14 20)"/>`).join('')}</g>`;
 }
 
 /* ---------- logo views ---------- */
@@ -165,15 +164,15 @@ export function logoHtml(view, cfg = {}) {
   // a German town-limit sign for a California town, lettered in the family hand
   if (view === 'townsign') {
     const hand = /^blunk.?s garage$/i.test((cfg.site_title || "Blunk's Garage").trim()); // the lettering only spells this name
-    const k = 0.51; // signature and GARAGE share one scale: about 324 + 12 + 196 units wide
+    const k = 0.5; // signature and GARAGE share one scale: about 324 + 14 + 222 units wide
     return `<svg class="logo__wide" viewBox="0 0 340 190" aria-hidden="true">
       <rect x="3" y="3" width="334" height="184" rx="18" fill="#fcd116" stroke="#111" stroke-width="3"/>
       <rect x="13" y="13" width="314" height="164" rx="10" fill="none" stroke="#111" stroke-width="6"/>
-      ${hand ? `<g transform="translate(34 36) scale(${k})"><path fill="#111" fill-rule="evenodd" d="${SCRIPT.blunk}${SCRIPT.apos}${SCRIPT.s}"/>
-        <g transform="translate(350 66)">${handGarage('rough-' + view)}</g></g>`
+      ${hand ? `<g transform="translate(24 38) scale(${k})"><path fill="#111" fill-rule="evenodd" d="${SCRIPT.blunk}${SCRIPT.apos}${SCRIPT.s}"/>
+        <g transform="translate(352 68)">${handGarage('rough-' + view)}</g></g>`
     : `<text x="170" y="92" text-anchor="middle" class="din din--sign" textLength="262" lengthAdjust="spacingAndGlyphs">${title}</text>`}
       <path d="M34 116H306" stroke="#111" stroke-width="4"/>
-      <text x="170" y="153" text-anchor="middle" class="din din--sub">${place}</text>
+      <text x="170" y="152" text-anchor="middle" class="logo__caps" textLength="262">${PLACE}</text>
     </svg>`;
   }
 
