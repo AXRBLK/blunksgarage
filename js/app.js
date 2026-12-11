@@ -1,6 +1,6 @@
 import { API_URL } from './config.js';
 // Bumped with each change to the editor or cutout code, so browsers fetch the new files instead of a cached copy.
-export const BUILD = '20261211d';
+export const BUILD = '20261211e';
 import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -415,8 +415,6 @@ document.addEventListener('click', e => {
   hold();
   parade.target = (parade.target ?? parade.x) - +c.dataset.row * $('#parade').clientWidth * 0.7;
 });
-// hovering the row also holds it, so a bike under the pointer stays put while its name is read
-document.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && e.target.closest?.('#parade')) hold(); });
 
 function pills(cfg) {
   // button_style in Config: poster (cream blocks), night (dark blocks, extruded letters) or enamel (blue sign)
