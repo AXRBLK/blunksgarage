@@ -34,14 +34,17 @@ function trim(c) {
  * Clean-up after the model. It tends to keep background that shows through gaps (grass between spokes,
  * wall under the engine) and to leave a haze at the edges. Sizeable patches close to the removed
  * backdrop's average colour are cleared, and near-transparent edge pixels are snapped clear or solid.
+ *   bgMatch 0-100: how close to the backdrop colour a patch must be to go. Higher clears more, and on a
+ *                  dark backdrop starts eating black seats and frames. 0 turns this step off.
+ *   edge 0-127:    how hard the edge is snapped. 0 leaves the model's soft edge.
  */
-function refine(src, cut, bgMatch = 20, edge = 40) {
+function refine(src, cut, bgMatch = 8, edge = 40) {
   const w = cut.width, h = cut.height, octx = cut.getContext('2d'), img = octx.getImageData(0, 0, w, h), d = img.data;
   const sc = document.createElement('canvas'); sc.width = w; sc.height = h;
   const sctx = sc.getContext('2d'); sctx.drawImage(src, 0, 0, w, h);
   const o = sctx.getImageData(0, 0, w, h).data, n = w * h;
   let r = 0, g = 0, b = 0, c = 0;
-  for (let i = 0; i < n; i++) if (d[i * 4 + 3] < 16) { r += o[i * 4]; g += o[i * 4 + 1]; b += o[i * 4 + 2]; c++; }
+  if (bgMatch > 0) for (let i = 0; i < n; i++) if (d[i * 4 + 3] < 16) { r += o[i * 4]; g += o[i * 4 + 1]; b += o[i * 4 + 2]; c++; }
   if (c > n * 0.03) {
     r /= c; g /= c; b /= c;
     const tol = bgMatch * 2.2, like = new Uint8Array(n);
@@ -63,7 +66,7 @@ function refine(src, cut, bgMatch = 20, edge = 40) {
       if (comp.length >= minArea) for (const j of comp) d[j * 4 + 3] = 0;
     }
   }
-  for (let i = 3; i < d.length; i += 4) { if (d[i] < edge) d[i] = 0; else if (d[i] > 255 - edge) d[i] = 255; }
+  if (edge > 0) for (let i = 3; i < d.length; i += 4) { if (d[i] < edge) d[i] = 0; else if (d[i] > 255 - edge) d[i] = 255; }
   octx.putImageData(img, 0, 0);
   return cut;
 }
@@ -73,7 +76,7 @@ function refine(src, cut, bgMatch = 20, edge = 40) {
  * @returns {Promise<{mime:string, data:string}>} a small transparent image as base64: WebP where the browser can
  * write it (about 50 KB), PNG otherwise. It only ever shows about 100 px tall, and the site loads every bike's at once.
  */
-export async function cutOut(blob, onProgress = () => {}) {
+export async function cutOut(blob, onProgress = () => {}, { cleanup = 8, edge = 40 } = {}) {
   const small = toCanvas(await loadImage(blob), 1280);
   libPromise = libPromise || import(LIB);
   let lib;
@@ -85,7 +88,7 @@ export async function cutOut(blob, onProgress = () => {}) {
   const run = async () => { try { return await removeBackground(src, { progress, model: 'isnet', proxyToWorker: true }); } catch { return removeBackground(src, { progress, model: 'isnet' }); } };
   const out = await Promise.race([run(), new Promise((_, rej) => setTimeout(() => rej(new Error('The cutout took too long. Try again, or try a smaller photo.')), 180000))]);
   const cut = toCanvas(await loadImage(out), 1280);
-  const done = toCanvas(trim(refine(small, cut)), 560);
+  const done = toCanvas(trim(refine(small, cut, cleanup, edge)), 560);
   if (done.width < 40 || done.height < 20) throw new Error('No motorcycle could be picked out of that photo.');
   let url = done.toDataURL('image/webp', 0.86);
   if (!url.startsWith('data:image/webp')) url = toCanvas(done, 440).toDataURL('image/png'); // Safari cannot write WebP

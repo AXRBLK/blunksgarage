@@ -166,6 +166,8 @@ export function render() {
 
 /** Cutout pictures by Drive file id, as data: addresses fetched from the API (Drive's image links lose the transparency). */
 export const cutData = {};
+/** A cutout's brightness setting (percent in the sheet, 100 = untouched) as a CSS number, kept within 0.4 to 2. */
+export const cutBright = b => { const n = parseFloat(b.cutout_brightness); return Math.min(2, Math.max(0.4, (n > 0 ? n : 100) / 100)); };
 export const cutSrc = b => (b.cutout && (cutData[b.cutout.id] || '')) || '';
 let cutAsked = '';
 async function loadCutouts() {
@@ -196,13 +198,13 @@ function parade() {
       && (!state.tag || list(b.tags).some(t => same(t, state.tag)))
       && (!state.color || colors(b.colors).some(c => same(c.name, state.color))))
     .map((b, i) => ({ b, i })).sort((x, y) => yearOf(x.b) - yearOf(y.b) || x.i - y.i).map(x => x.b);
-  const key = riders.map(b => `${b.slug}:${cutSrc(b) ? b.cutout.id + (b.cutout.v || '') : ''}:${b.cutout_flip || ''}:${b.name}`).join('|') + '@' + state.open;
+  const key = riders.map(b => `${b.slug}:${cutSrc(b) ? b.cutout.id + (b.cutout.v || '') : ''}:${b.cutout_flip || ''}:${b.cutout_brightness || ''}:${b.name}`).join('|') + '@' + state.open;
   if (key === paradeKey) return;
   paradeKey = key;
   cancelAnimationFrame(flow);
   const gaps = parade.gaps || (parade.gaps = {}); // uneven, but steady for the length of a visit
   box.innerHTML = riders.map(b => `<button type="button" class="parade__bike${cutSrc(b) ? '' : ' parade__bike--name'}${b.slug === state.open ? ' is-on' : ''}" data-open="${esc(b.slug)}" title="${esc(b.name)}" aria-label="${esc(b.name)}" aria-expanded="${b.slug === state.open}" style="margin-left:${gaps[b.slug] || (gaps[b.slug] = (1.5 + Math.random() * 7).toFixed(1))}vw">
-      ${cutSrc(b) ? `<img src="${esc(cutSrc(b))}" alt="" draggable="false"${/^(yes|true|1)$/i.test(b.cutout_flip || '') ? ' class="is-flipped"' : ''}>` : `<span>${esc(b.name)}</span>`}</button>`).join('');
+      ${cutSrc(b) ? `<img src="${esc(cutSrc(b))}" alt="" draggable="false" style="--b:${cutBright(b)}"${/^(yes|true|1)$/i.test(b.cutout_flip || '') ? ' class="is-flipped"' : ''}>` : `<span>${esc(b.name)}</span>`}</button>`).join('');
   box.hidden = !riders.length;
   if (!riders.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   // slow drift to the far end and back; any touch hands the row over to the visitor for a while

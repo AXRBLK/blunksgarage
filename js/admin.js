@@ -1,7 +1,7 @@
 // The editor. Loaded only after three clicks on the map (or #edit in the address).
 // Works on a draft copy of the site; nothing reaches the sheet until Save.
 import { LOGO_VIEWS } from './logo.js';
-import { state, render, loading, API_URL, esc, list, same, cleanHtml, rich, links, colors, engineOf, imgUrl, useSite, press, pressText, pressGuess, cutData, cutSrc } from './app.js';
+import { state, render, loading, API_URL, esc, list, same, cleanHtml, rich, links, colors, engineOf, imgUrl, useSite, press, pressText, pressGuess, cutData, cutSrc, cutBright } from './app.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -12,7 +12,7 @@ const SETTINGS = [
   ['site_title', 'Site title'], ['location', 'Location line'], ['welcome_text', 'Welcome text (top right)'],
   ['filter_label', 'Filter label'], ['tags_label', 'Tags heading'], ['engine_types', 'Engine models (comma separated, in filter order)'],
   ['instagram_label', 'Instagram button text'], ['instagram_url', 'Instagram link'], ['clock_label', 'Clock label'],
-  ['timezone', 'Clock time zone'], ['logo_view', 'Logo view', LOGO_VIEWS], ['corner_plate', 'Number plate in the lower left corner', ['on', 'off']], ['plate_number', 'Number on the plate'], ['footer_text', 'Footer line']
+  ['timezone', 'Clock time zone'], ['logo_view', 'Logo view', LOGO_VIEWS], ['corner_plate', 'Number plate in the lower left corner', ['on', 'off']], ['cutout_cleanup', 'Cutout clean-up, 0 to 100 (higher removes more leftover background, and more black bike parts)'], ['cutout_edge', 'Cutout edge hardness, 0 to 127'], ['plate_number', 'Number on the plate'], ['footer_text', 'Footer line']
 ];
 
 /* ---------- talking to the sheet ---------- */
@@ -147,8 +147,9 @@ function bikeRow(b, i) {
     <div class="bike-row__photos">
       <div class="thumbs thumbs--edit">${photoTiles(b.images || [], b.slug)}</div>
       <div class="cutbox"><h3>Header ride</h3>
-        ${b.cutout ? `<div class="cutbox__img">${cutSrc(b) ? `<img src="${esc(cutSrc(b))}" alt="Cutout of ${esc(b.name)}"${/^(yes|true|1)$/i.test(b.cutout_flip || '') ? ' class="is-flipped"' : ''}>` : '<span class="cutbox__wait">Loading the cutout\u2026</span>'}</div>
-          <p class="cutbox__note">It rides left to right. If it is pointing backwards, flip it.</p>
+        ${b.cutout ? `<div class="cutbox__img">${cutSrc(b) ? `<img src="${esc(cutSrc(b))}" alt="Cutout of ${esc(b.name)}" style="--b:${cutBright(b)}"${/^(yes|true|1)$/i.test(b.cutout_flip || '') ? ' class="is-flipped"' : ''}>` : '<span class="cutbox__wait">Loading the cutout\u2026</span>'}</div>
+          <label class="cutbox__bright">Brightness <input type="range" min="50" max="170" step="5" value="${Math.round(cutBright(b) * 100)}" data-cut-bright aria-label="Cutout brightness"><output>${Math.round(cutBright(b) * 100)}%</output></label>
+          <p class="cutbox__note">It faces right in the header. If it is pointing backwards, flip it.</p>
           <div class="rowbtns"><button type="button" data-act="cut-flip">Flip</button>${twoStep('cut-del', 'Remove', 'Remove the cutout')}</div>`
         : '<p class="cutbox__note">No cutout yet. Press &#9986; on a side-on photo above, or use a new photo:</p>'}
         <label class="cutbox__new"><input type="file" accept="image/*" data-cut-new hidden><span>&#9986; ${b.cutout ? 'Replace with' : 'Cut out'} a new photo</span></label>
@@ -285,6 +286,12 @@ document.addEventListener('input', e => {
   const t = e.target;
   if (t.dataset.cfg) { draft.config[t.dataset.cfg] = t.value; touch(); }
   else if (t.dataset.rich || t.dataset.cfgrich) syncRich(t);
+  else if ('cutBright' in t.dataset) { // live: the preview follows the slider, the header row follows on the next paint
+    const b = bikeOf(t); b.cutout_brightness = t.value === '100' ? '' : t.value;
+    t.nextElementSibling.textContent = `${t.value}%`;
+    t.closest('.cutbox').querySelector('.cutbox__img img')?.style.setProperty('--b', cutBright(b));
+    touch();
+  }
   else if (t.dataset.press) { const b = bikeOf(t), items = press(b.press); items[+t.closest('[data-k]').dataset.k][t.dataset.press] = t.value.trim(); b.press = pressText(items); touch(); }
   else if (t.dataset.f && bikeOf(t)) { bikeOf(t)[t.dataset.f] = t.value; touch(); }
 });
@@ -341,7 +348,7 @@ document.addEventListener('submit', e => {
   if (!name) return;
   let slug = slugify(name), n = 2;
   while (draft.bikes.some(b => b.slug === slug)) slug = `${slugify(name)}-${n++}`;
-  draft.bikes.unshift({ slug, name, cutout: null, cutout_flip: '', year: '', brand: '', model: '', engine: '', built: '', weight: '', colors: '', press: '', shows: '', tags: '', description: '', visible: true, images: [] });
+  draft.bikes.unshift({ slug, name, cutout: null, cutout_flip: '', cutout_brightness: '', year: '', brand: '', model: '', engine: '', built: '', weight: '', colors: '', press: '', shows: '', tags: '', description: '', visible: true, images: [] });
   touch(); render();
   $(`[data-slug="${slug}"]`)?.scrollIntoView({ block: 'center' });
 });
@@ -453,7 +460,7 @@ async function importListing(box) {
     // pick the engine model from the list when the listing's model matches one, ignoring spaces: "R1150GS" = "R1150 GS"
     const flat = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
     const engine = list(draft.config.engine_types).find(t => flat(t) === flat(d.model)) || '';
-    const bike = { slug, name: d.name, cutout: null, cutout_flip: '', year: d.year, brand: d.brand, model: d.model, engine, built: '', weight: '', colors: '',
+    const bike = { slug, name: d.name, cutout: null, cutout_flip: '', cutout_brightness: '', cutout_brightness: '', year: d.year, brand: d.brand, model: d.model, engine, built: '', weight: '', colors: '',
       press: pressText([d.press]), shows: '', tags: '', description: d.description, visible: true, images: [] };
     draft.bikes.unshift(bike);
     box.value = '';
@@ -542,7 +549,8 @@ async function cut(b, getBlob) {
     const blob = await getBlob();
     busy = 'Cutting away the background\u2026 the first time takes a minute or two'; status();
     const { cutOut } = await import('./cutout.js');
-    const pic = await cutOut(blob, p => { busy = `Downloading the cutout tool\u2026 ${Math.round(p * 100)}%`; status(); });
+    const num = (v, dflt) => (String(v ?? '').trim() !== '' && isFinite(v) ? +v : dflt); // settings as they stand in the editor, saved or not
+    const pic = await cutOut(blob, p => { busy = `Downloading the cutout tool\u2026 ${Math.round(p * 100)}%`; status(); }, { cleanup: num(draft.config.cutout_cleanup, 8), edge: num(draft.config.cutout_edge, 40) });
     busy = 'Saving the cutout to Drive\u2026'; status();
     const { image } = await api('upload', { slug: b.slug, kind: 'cutout', ...pic });
     cutData[image.id] = `data:${pic.mime};base64,${pic.data}`; // show it straight from what was just made
