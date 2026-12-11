@@ -1,5 +1,5 @@
 import { API_URL } from './config.js';
-import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js';
+import { BIKE, LOGO_VIEWS, logoHtml, plate, ride } from './logo.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const CACHE_KEY = 'blunksgarage-site-v2';
@@ -186,7 +186,7 @@ const yearOf = b => parseInt(b.built, 10) || parseInt(b.year, 10) || 0; // no ye
 let paradeKey = '', flow = 0;
 /**
  * Every bike stands along the bottom of the header, newest build first, with uneven gaps: its cutout if it
- * has one, otherwise its name. The row rolls slowly forward (the way the bikes face, to the right) and
+ * has one, otherwise the logo's bike drawing as a stand-in (no text). The row rolls slowly forward (the way the bikes face, to the right) and
  * wraps around, so it never runs out. It also scrolls by trackpad, touch, drag or arrow keys, and the roll
  * waits a few seconds after any touch. Clicking a bike opens its section below.
  */
@@ -204,8 +204,8 @@ function parade() {
   paradeKey = key;
   cancelAnimationFrame(flow);
   const gaps = parade.gaps || (parade.gaps = {}); // uneven, but steady for the length of a visit
-  const set = copy => riders.map(b => `<button type="button" class="parade__bike${cutSrc(b) ? '' : ' parade__bike--name'}${b.slug === state.open ? ' is-on' : ''}" data-open="${esc(b.slug)}" title="${esc(b.name)}" aria-label="${esc(b.name)}"${copy ? ' tabindex="-1" aria-hidden="true"' : ` aria-expanded="${b.slug === state.open}"`} style="margin-left:${gaps[b.slug] || (gaps[b.slug] = (2 + Math.random() * 7).toFixed(1))}vw">
-      ${cutSrc(b) ? `<img src="${esc(cutSrc(b))}" alt="" draggable="false" style="--b:${cutBright(b)}"${/^(yes|true|1)$/i.test(b.cutout_flip || '') ? ' class="is-flipped"' : ''}>` : `<span>${esc(b.name)}</span>`}</button>`).join('');
+  const set = copy => riders.map(b => `<button type="button" class="parade__bike${cutSrc(b) ? '' : ' parade__bike--stand'}${b.slug === state.open ? ' is-on' : ''}" data-open="${esc(b.slug)}" title="${esc(b.name)}" aria-label="${esc(b.name)}"${copy ? ' tabindex="-1" aria-hidden="true"' : ` aria-expanded="${b.slug === state.open}"`} style="margin-left:${gaps[b.slug] || (gaps[b.slug] = (2 + Math.random() * 7).toFixed(1))}vw">
+      ${cutSrc(b) ? `<img src="${esc(cutSrc(b))}" alt="" draggable="false" style="--b:${cutBright(b)}"${/^(yes|true|1)$/i.test(b.cutout_flip || '') ? ' class="is-flipped"' : ''}>` : `<svg viewBox="0 0 ${BIKE.w} ${BIKE.h}" aria-hidden="true"><path fill-rule="evenodd" d="${BIKE.body}${BIKE.front}"/></svg>`}</button>`).join('');
   box.hidden = !riders.length;
   box.innerHTML = set(false);
   if (!riders.length) return;

@@ -364,9 +364,9 @@ select.ed { width: auto; min-width: 8em; }
 .bike-row.is-open { margin-top: 3rem; }
 .is-edit .rowclose { display: none; }
 #filters[hidden] { display: none; }
-.parade__bike--name span { display: block; margin-bottom: 0.5em; padding: 0.25em 0.8em; background: rgba(255, 255, 255, 0.9); border-radius: 999px; font: italic 500 1.15rem var(--sans); color: var(--black); white-space: nowrap; }
+.parade__bike--stand svg { display: block; height: 62%; width: auto; fill: #111; opacity: 0.6; transition: height 0.18s ease, opacity 0.18s; }
+.parade__bike--stand:hover svg, .parade__bike--stand.is-on svg { height: 74%; opacity: 1; }
 .parade__bike.is-on img { height: 100%; filter: brightness(var(--b, 1)) drop-shadow(0 3px 3px rgba(0, 0, 0, 0.35)); }
-.parade__bike.is-on span { background: var(--black); color: #fff; }
 
 /* loading banner between the third click and the editor */
 #adminload { position: fixed; inset: 0 0 auto 0; z-index: 95; padding: 13px var(--pad); border-bottom: 3px solid #111; color: #111; font: 700 14px var(--mark); letter-spacing: 0.06em; text-transform: uppercase;

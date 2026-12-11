@@ -64,7 +64,7 @@ Sheet edits show on the next reload (running `authorize` sets up a trigger that 
 
 **Corner plate.** The number plate fixed in the lower left corner is on while `corner_plate` is `on`; `plate_number` sets its digits (1929 by default). Clicking it returns to the top.
 
-**Picking a bike.** The page has no list. Every bike stands in a row along the bottom of the header, newest build first (by `built`, then `year`), with uneven gaps: its cutout if it has one, otherwise its name on a tag. The row rolls slowly forward, the way the bikes face, and wraps around. It also scrolls sideways by trackpad, touch, mouse drag or arrow keys, and the roll waits a few seconds after any touch. Clicking a bike opens it below; clicking it again, or Close, shuts it. The open bike is kept in the address, so a link to one bike can be shared.
+**Picking a bike.** The page has no list. Every bike stands in a row along the bottom of the header, newest build first (by `built`, then `year`), with uneven gaps: its cutout if it has one, otherwise the logo's bike drawing as a plain stand-in (its name shows on hover). The row rolls slowly forward, the way the bikes face, and wraps around. It also scrolls sideways by trackpad, touch, mouse drag or arrow keys, and the roll waits a few seconds after any touch. Clicking a bike opens it below; clicking it again, or Close, shuts it. The open bike is kept in the address, so a link to one bike can be shared.
 
 **Header photo.** The photo behind the logo is `assets/header.jpg`. A file named `header.jpg` (or .png) in `images/site/` in Drive replaces it.
 
