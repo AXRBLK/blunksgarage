@@ -126,6 +126,11 @@ function importFromCargo() {
     var status = 'done', note = '';
     try {
       var res = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true });
+      if (res.getResponseCode() !== 200 && url.indexOf('/t/original/') > -1) {
+        // Cargo did not serve the original: take its largest resized copy instead
+        res = UrlFetchApp.fetch(url.replace('/t/original/', '/w/2500/q/90/'), { muteHttpExceptions: true, followRedirects: true });
+        note = 'resized copy (original not available)';
+      }
       if (res.getResponseCode() !== 200) throw new Error('HTTP ' + res.getResponseCode());
       var blob = res.getBlob();
       if (String(blob.getContentType()).indexOf('image/') !== 0) throw new Error('Not an image: ' + blob.getContentType());

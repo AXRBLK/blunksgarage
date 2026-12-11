@@ -33,7 +33,9 @@ function links(text) {
 
 /** Drive files are {id, name}; the repo snapshot uses {src, name}. */
 function imgUrl(img, width) {
-  return img.id ? `https://lh3.googleusercontent.com/d/${img.id}=w${width}` : img.src;
+  if (img.id) return `https://lh3.googleusercontent.com/d/${img.id}=w${width}`;
+  // snapshot photos still on Cargo's CDN: ask it for the size we need
+  return String(img.src).replace(/(freight\.cargo\.site\/w\/)\d+/, `$1${width}`);
 }
 function imgFallback(el) {
   // lh3 is the fast path; Drive's thumbnail endpoint is the second try.
