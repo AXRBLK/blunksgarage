@@ -586,6 +586,7 @@ body[data-view="grid"] #rowload { left: 50%; bottom: 50%; transform: translateX(
   body[data-view="grid"] #top { padding-bottom: 2rem; min-height: 0; }
 }
 
+.parade__bike, .parade__bike img { touch-action: pan-y; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .parade__track { display: flex; align-items: flex-end; height: 100%; flex: none; will-change: transform; }
 
 /* editor: while something is being worked on */

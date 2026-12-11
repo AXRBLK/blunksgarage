@@ -1,6 +1,6 @@
 import { API_URL } from './config.js';
 // Bumped with each change to the editor or cutout code, so browsers fetch the new files instead of a cached copy.
-export const BUILD = '20261211f';
+export const BUILD = '20261211g';
 import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -387,9 +387,30 @@ const hold = () => { parade.held = performance.now() + 2000; };
 let drag = null;
 addEventListener('pointerdown', e => {
   const box = e.target.closest?.('#parade');
-  if (!box || !parade.nudge || e.button > 0) return;
+  if (!box || !parade.nudge || e.button > 0 || e.pointerType === 'touch') return; // fingers: handled by the touch events below
   drag = { x: e.clientX, moved: false, id: e.pointerId }; parade.target = null; hold();
 });
+// Fingers use touch events, which iPhones deliver reliably (pointer events there can be cut off by the browser's own
+// gestures). A sideways swipe moves the row and is kept from the page; an up-and-down one scrolls the page as usual.
+let swipe = null;
+addEventListener('touchstart', e => {
+  if (!e.target.closest?.('#parade') || !parade.nudge || e.touches.length !== 1) { swipe = null; return; }
+  const t = e.touches[0];
+  swipe = { x: t.clientX, y: t.clientY, dir: '' }; parade.target = null; hold();
+}, { passive: true });
+addEventListener('touchmove', e => {
+  if (!swipe || e.touches.length !== 1) return;
+  const t = e.touches[0], dx = t.clientX - swipe.x, dy = t.clientY - swipe.y;
+  if (!swipe.dir) { if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return; swipe.dir = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; }
+  if (swipe.dir !== 'x') return;
+  e.preventDefault();
+  parade.nudge(dx); swipe.x = t.clientX; swipe.y = t.clientY; swipe.moved = true; hold();
+}, { passive: false });
+addEventListener('touchend', () => {
+  if (swipe && swipe.moved) { const stop = ev => { ev.stopPropagation(); ev.preventDefault(); }; addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => removeEventListener('click', stop, { capture: true }), 400); }
+  swipe = null;
+});
+addEventListener('touchcancel', () => { swipe = null; });
 addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.id) return;
   const dx = e.clientX - drag.x;
