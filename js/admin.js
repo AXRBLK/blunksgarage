@@ -151,8 +151,8 @@ function paint() {
     <details class="settings"><summary>Site settings</summary><div class="settings__grid">${SETTINGS.map(([k, label, opts]) => `<label>${label}${opts
       ? `<select class="ed" data-cfg="${k}">${opts.map(o => `<option${o === (cfg[k] || opts[0]) ? ' selected' : ''}>${o}</option>`).join('')}</select>`
       : `<input class="ed" data-cfg="${k}" value="${esc(cfg[k])}">`}</label>`).join('')}</div></details>
-    ${draft.bikes.map(bikeRow).join('')}
-    <form class="addbike"><input class="ed" name="name" placeholder="Name of the new bike" aria-label="Name of the new bike" required><button type="submit">+ Add bike</button></form>`;
+    <form class="addbike"><input class="ed" name="name" placeholder="Name of the new bike" aria-label="Name of the new bike" required><button type="submit">+ Add bike</button></form>
+    ${draft.bikes.map(bikeRow).join('')}`;
 
   const about = $('#about');
   about.hidden = false;
@@ -310,7 +310,7 @@ document.addEventListener('submit', e => {
   if (!name) return;
   let slug = slugify(name), n = 2;
   while (draft.bikes.some(b => b.slug === slug)) slug = `${slugify(name)}-${n++}`;
-  draft.bikes.push({ slug, name, year: '', model: '', engine: '', built: '', weight: '', colors: '', press: '', shows: '', tags: '', description: '', visible: true, images: [] });
+  draft.bikes.unshift({ slug, name, year: '', model: '', engine: '', built: '', weight: '', colors: '', press: '', shows: '', tags: '', description: '', visible: true, images: [] });
   touch(); render();
   $(`[data-slug="${slug}"]`)?.scrollIntoView({ block: 'center' });
 });
