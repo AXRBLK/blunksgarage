@@ -143,7 +143,7 @@ export function render() {
 
   if (state.editing && state.adminRender) { $('#filters').innerHTML = ''; state.adminRender(); pills(cfg); return; }
 
-  // Show filter: the engine types in Config order, limited to ones a bike actually uses
+  // Show filter: the engine models in Config order, limited to ones a bike actually uses
   const used = [...new Set(bikes.map(engineOf).filter(Boolean))];
   const engines = [...list(cfg.engine_types).filter(e => used.some(u => same(u, e))), ...used.filter(u => !list(cfg.engine_types).some(e => same(u, e)))];
   if (state.engine && !engines.some(f => same(f, state.engine))) state.engine = '';

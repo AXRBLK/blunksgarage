@@ -10,7 +10,7 @@ let draft = null, dirty = false, busy = '', passcode = '', savedRange = null, ar
 
 const SETTINGS = [
   ['site_title', 'Site title'], ['location', 'Location line'], ['welcome_text', 'Welcome text (top right)'],
-  ['filter_label', 'Filter label'], ['tags_label', 'Tags heading'], ['engine_types', 'Engine types (comma separated, in filter order)'],
+  ['filter_label', 'Filter label'], ['tags_label', 'Tags heading'], ['engine_types', 'Engine models (comma separated, in filter order)'],
   ['instagram_label', 'Instagram button text'], ['instagram_url', 'Instagram link'], ['clock_label', 'Clock label'],
   ['timezone', 'Clock time zone'], ['logo_view', 'Logo view', LOGO_VIEWS], ['corner_plate', 'Number plate in the lower left corner', ['on', 'off']], ['plate_number', 'Number on the plate'], ['footer_text', 'Footer line']
 ];
@@ -115,7 +115,7 @@ function bikeRow(b, i) {
       <label class="lbl">Year ${field('year', b.year, 'Model year', 'ed--mono')}</label>
       <label class="lbl">Brand <input class="ed ed--mono" data-f="brand" value="${esc(b.brand)}" list="all-brands" placeholder="Brand" aria-label="Brand"></label>
       <label class="lbl">Model ${field('model', b.model, 'Model', 'ed--mono')}</label>
-      <label class="lbl">Engine type <select class="ed ed--mono" data-f="engine" aria-label="Engine type"><option value="">None</option>${types.map(t => `<option${same(t, engineOf(b)) ? ' selected' : ''}>${esc(t)}</option>`).join('')}<option value="__new">+ New engine type\u2026</option></select></label>
+      <label class="lbl">Engine model <select class="ed ed--mono" data-f="engine" aria-label="Engine model"><option value="">None</option>${types.map(t => `<option${same(t, engineOf(b)) ? ' selected' : ''}>${esc(t)}</option>`).join('')}<option value="__new">+ New engine model\u2026</option></select></label>
       <div class="rowbtns"><button type="button" data-act="up" title="Move up"${i ? '' : ' disabled'}>&uarr;</button><button type="button" data-act="down" title="Move down"${i < draft.bikes.length - 1 ? '' : ' disabled'}>&darr;</button>
       <button type="button" data-act="hide">${b.visible === false ? 'Show on site' : 'Hide'}</button>${twoStep('del', 'Delete', 'Delete this bike')}</div>
       ${b.visible === false ? '<p class="rownote">Hidden from the site</p>' : ''}</header>
@@ -284,7 +284,7 @@ document.addEventListener('input', e => {
   else if (t.dataset.press) { const b = bikeOf(t), items = press(b.press); items[+t.closest('[data-k]').dataset.k][t.dataset.press] = t.value.trim(); b.press = pressText(items); touch(); }
   else if (t.dataset.f === 'engine' && t.value === '__new') {
     const input = document.createElement('input');
-    input.className = 'ed'; input.dataset.f = 'engine'; input.dataset.newEngine = '1'; input.placeholder = 'New engine type';
+    input.className = 'ed'; input.dataset.f = 'engine'; input.dataset.newEngine = '1'; input.placeholder = 'New engine model';
     t.replaceWith(input); input.focus();
   } else if (t.dataset.f && bikeOf(t)) { bikeOf(t)[t.dataset.f] = t.value; touch(); }
 });
@@ -292,7 +292,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   if (!state.editing) return;
   const t = e.target;
-  if (t.dataset.newEngine) { // a newly typed engine type joins the list every bike's dropdown offers
+  if (t.dataset.newEngine) { // a newly typed engine model joins the list every bike's dropdown offers
     const v = t.value.trim();
     if (v && !list(draft.config.engine_types).some(o => same(o, v))) draft.config.engine_types = [...list(draft.config.engine_types), v].join(', ');
     bikeOf(t).engine = v; touch(); render();
