@@ -565,7 +565,7 @@ body[data-buttons="enamel"] #tip { background: #2c4fa8; color: var(--poster-face
 body[data-view="grid"] #hero { display: none; }
 body[data-view="grid"] #top { flex-direction: column; justify-content: flex-start; align-items: flex-start; }
 body[data-view="grid"] #welcome { text-align: left; margin-top: 1rem; }
-#grid { position: absolute; z-index: 3; display: grid; grid-template-columns: repeat(var(--cols, 3), var(--cell, 140px)); gap: var(--gy, 40px) var(--gx, 44px); place-content: center; }
+#grid { position: absolute; z-index: 3; display: grid; grid-template-columns: repeat(var(--cols, 3), var(--cell, 140px)); gap: var(--gy, 40px) var(--gx, 44px); place-content: start center; }
 #grid[hidden] { display: none; }
 .gridbike { position: relative; width: var(--cell); height: calc(var(--cell) * 0.62); display: flex; align-items: flex-end; justify-content: center; padding: 0; cursor: pointer;
   transition: transform 0.3s cubic-bezier(0.25, 0.1, 0.25, 1), opacity 0.3s ease; transform-origin: 50% 75%; }

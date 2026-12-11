@@ -1,6 +1,6 @@
 import { API_URL } from './config.js';
 // Bumped with each change to the editor or cutout code, so browsers fetch the new files instead of a cached copy.
-export const BUILD = '20261211c';
+export const BUILD = '20261211d';
 import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -303,7 +303,8 @@ function placeTip() {
   const r = tipFor.getBoundingClientRect();
   const half = tip.offsetWidth / 2 + 8, h = tip.offsetHeight + 12;
   tip.style.left = `${Math.min(innerWidth - half, Math.max(half, r.left + r.width / 2))}px`;
-  tip.style.top = `${r.top - h < 0 ? r.bottom + h : r.top}px`; // no room above (top row of the grid): under the bike
+  const g = tipFor.classList.contains('gridbike') && tipFor.parentNode, topRow = g && [...g.children].indexOf(tipFor) < (parseInt(g.style.getPropertyValue('--cols'), 10) || 1);
+  tip.style.top = `${topRow || r.top - h < 0 ? r.bottom + h : r.top}px`; // the grid's top row, or no room above: under the bike
   tipLoop = requestAnimationFrame(placeTip);
 }
 function setTip(b) {
@@ -368,7 +369,7 @@ function fitGrid() {
   const parts = [$('#logo'), $('#welcome')].filter(el => el && el.offsetHeight).map(el => el.getBoundingClientRect());
   const right = Math.max(...parts.map(r => r.right)) - tr.left, bottom = Math.max(...parts.map(r => r.bottom)) - tr.top;
   const m = 48; // margin round the grid
-  const side = { x: right + m, y: pt + m / 2, w: tr.width - pad - right - 2 * m, h: tr.height - pt - pad - m };
+  const side = { x: right + m, y: pt, w: tr.width - pad - right - 2 * m, h: tr.height - pt - pad - m / 2 };
   const below = { x: pad + m, y: bottom + m, w: tr.width - 2 * pad - 2 * m, h: tr.height - bottom - pad - 1.5 * m };
   const a = best(side.w, side.h), b = best(below.w, below.h), use = a.cell >= b.cell ? [side, a] : [below, b];
   const [box, f] = use, cell = Math.floor(Math.min(f.cell, 300));
