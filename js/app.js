@@ -236,7 +236,7 @@ function parade() {
     let run = keep != null ? Infinity : 0; // how far the row has come since it first rode in
     box.scrollLeft = pos;
     parade.rolling = true;
-    if (!parade.bound) { parade.bound = true; ['pointerdown', 'wheel', 'touchstart', 'keydown', 'pointermove'].forEach(ev => box.addEventListener(ev, () => { parade.held = performance.now() + 5000; }, { passive: true })); }
+    if (!parade.bound) { parade.bound = true; ['pointerdown', 'wheel', 'touchstart', 'keydown', 'pointermove'].forEach(ev => box.addEventListener(ev, () => { parade.held = performance.now() + 2000; }, { passive: true })); }
     const step = t => {
       flow = requestAnimationFrame(step);
       const dt = Math.min(64, t - (last || t)); last = t;
@@ -282,7 +282,7 @@ document.addEventListener('click', e => {
   const c = e.target.closest('.rowchev');
   if (!c) return;
   const box = $('#parade');
-  parade.held = performance.now() + 6000;
+  parade.held = performance.now() + 2000;
   box.scrollBy({ left: +c.dataset.row * box.clientWidth * 0.7, behavior: 'smooth' });
 });
 
