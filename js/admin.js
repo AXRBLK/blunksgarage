@@ -85,7 +85,7 @@ addEventListener('beforeunload', e => { if (state.editing && dirty) e.preventDef
 /* ---------- painting the editable page ---------- */
 
 const field = (f, v, ph, cls = '') => `<input class="ed ${cls}" data-f="${f}" value="${esc(v)}" placeholder="${esc(ph)}" aria-label="${esc(ph)}">`;
-const FMT = `<div class="rte__bar" aria-label="Text formatting"><button type="button" data-fmt="bold" title="Bold"><b>B</b></button><button type="button" data-fmt="italic" title="Italic"><i>I</i></button><button type="button" data-fmt="mark" title="Highlight"><mark>H</mark></button><button type="button" data-fmt="link" title="Add a link">Link</button><button type="button" data-fmt="unlink" title="Remove link">Unlink</button><span class="fmt__url" hidden><input type="url" placeholder="https://\u2026" aria-label="Link address"><button type="button" data-fmt="link-ok">Add</button></span></div>`;
+const FMT = `<div class="rte__bar" aria-label="Text formatting"><button type="button" data-fmt="bold" title="Bold"><b>B</b></button><button type="button" data-fmt="italic" title="Italic"><i>I</i></button><button type="button" data-fmt="underline" title="Underline"><u>U</u></button><button type="button" data-fmt="mark" title="Highlight"><mark>H</mark></button><button type="button" data-fmt="insertUnorderedList" title="Bulleted list">&bull; List</button><button type="button" data-fmt="link" title="Add a link">Link</button><button type="button" data-fmt="unlink" title="Remove link">Unlink</button><span class="fmt__url" hidden><input type="url" placeholder="https://\u2026" aria-label="Link address"><button type="button" data-fmt="link-ok">Add</button></span><span class="rte__hint" role="status"></span></div>`;
 /** A text box with its own formatting buttons above it. */
 const richBox = (f, html, ph, inline, attr = 'data-rich') => `<div class="rte${inline ? ' rte--inline' : ''}">${FMT}<div class="ed ed--rich" contenteditable="true" ${attr}="${f}"${inline ? ' data-inline' : ''} data-ph="${esc(ph)}" role="textbox" aria-label="${esc(ph)}">${html}</div></div>`;
 const twoStep = (act, label, title) => `<button type="button" data-act="${act}" data-confirm title="${esc(title)}">${label}</button>`;
@@ -208,8 +208,17 @@ function syncRich(box) {
   touch();
 }
 
+/** A short note beside the formatting buttons of the box it concerns. */
+function hint(wrap, msg) {
+  const el = $('.rte__hint', wrap);
+  el.textContent = msg;
+  clearTimeout(el.timer);
+  el.timer = setTimeout(() => { el.textContent = ''; }, 5000);
+}
+
 function format(cmd, wrap) {
   const sel = getSelection(), box = $('.ed--rich', wrap), urlBox = $('.fmt__url', wrap);
+  hint(wrap, '');
   if (cmd === 'link-ok') {
     let url = $('input', urlBox).value.trim();
     if (url && !/^(https?:\/\/|mailto:)/i.test(url)) url = 'https://' + url;
@@ -222,9 +231,11 @@ function format(cmd, wrap) {
     return;
   }
   const inBox = sel.rangeCount && box.contains(sel.anchorNode);
-  if (!inBox) { box.focus(); status('Select some words in this box first, then press the button.'); return; }
+  if (!inBox) { box.focus(); hint(wrap, 'Select some words in this box first.'); return; }
+  const node = sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement;
+  if (cmd === 'unlink' && !node.closest('a') && !(sel.rangeCount && sel.getRangeAt(0).cloneContents().querySelector('a'))) { hint(wrap, 'Click on a link first, then Unlink.'); return; }
   if (cmd === 'link') {
-    if (sel.isCollapsed) { status('Select the words to turn into a link first.'); return; }
+    if (sel.isCollapsed) { hint(wrap, 'Select the words to turn into a link first.'); return; }
     savedRange = sel.getRangeAt(0).cloneRange();
     urlBox.hidden = false;
     const input = $('input', urlBox); input.value = ''; input.focus();
@@ -237,7 +248,10 @@ function format(cmd, wrap) {
     if (on && on !== box && box.contains(on)) { // already highlighted: take it off
       if (/^(MARK|SPAN)$/.test(on.tagName)) on.replaceWith(...on.childNodes); else on.style.backgroundColor = '';
     } else if (!sel.isCollapsed) { document.execCommand('styleWithCSS', false, true); document.execCommand('hiliteColor', false, '#fff1a3'); document.execCommand('styleWithCSS', false, false); }
-  } else document.execCommand(cmd, false, null);
+  } else {
+    if (cmd === 'unlink' && sel.isCollapsed && node.closest('a')) sel.selectAllChildren(node.closest('a'));
+    document.execCommand(cmd, false, null);
+  }
   syncRich(box);
 }
 
