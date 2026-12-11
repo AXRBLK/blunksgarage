@@ -338,10 +338,10 @@ select.ed { width: auto; min-width: 8em; }
 #toast { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 90; padding: 9px 18px; background: #111; color: #fff; border-radius: 999px; font: 500 14px var(--sans); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
 
 /* ---------- the row of bikes along the bottom of the header ---------- */
-#parade { position: absolute; inset: auto 0 0 0; height: clamp(64px, 7vw, 124px); display: flex; align-items: flex-end; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; cursor: grab; -webkit-overflow-scrolling: touch; }
+#parade { position: absolute; inset: auto 0 0 0; height: calc(clamp(64px, 7vw, 124px) * var(--size, 1)); display: flex; align-items: flex-end; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; cursor: grab; -webkit-overflow-scrolling: touch; }
 #parade::-webkit-scrollbar { display: none; }
 #parade:active { cursor: grabbing; }
-.parade__bike { flex: none; height: 100%; display: flex; align-items: flex-end; padding: 0; cursor: pointer; }
+.parade__bike { flex: none; height: 100%; display: flex; align-items: flex-end; padding: 0; margin-left: 5vw; cursor: pointer; }
 .parade__bike img { display: block; height: 86%; width: auto; filter: brightness(var(--b, 1)) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25)); transition: height 0.18s ease, filter 0.18s; user-select: none; -webkit-user-drag: none; }
 .parade__bike:hover img, .parade__bike:focus-visible img { height: 100%; filter: brightness(calc(var(--b, 1) * 1.08)) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25)); }
 .parade__bike img.is-flipped, .cutbox__img img.is-flipped { scale: -1 1; }
@@ -364,8 +364,6 @@ select.ed { width: auto; min-width: 8em; }
 .bike-row.is-open { margin-top: 3rem; }
 .is-edit .rowclose { display: none; }
 #filters[hidden] { display: none; }
-.parade__bike--stand svg { display: block; height: 62%; width: auto; fill: #111; opacity: 0.6; transition: height 0.18s ease, opacity 0.18s; }
-.parade__bike--stand:hover svg, .parade__bike--stand.is-on svg { height: 74%; opacity: 1; }
 .parade__bike.is-on img { height: 100%; filter: brightness(var(--b, 1)) drop-shadow(0 3px 3px rgba(0, 0, 0, 0.35)); }
 
 /* loading banner between the third click and the editor */

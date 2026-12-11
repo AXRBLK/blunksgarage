@@ -1,5 +1,5 @@
 import { API_URL } from './config.js';
-import { BIKE, LOGO_VIEWS, logoHtml, plate, ride } from './logo.js';
+import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const CACHE_KEY = 'blunksgarage-site-v2';
@@ -185,50 +185,60 @@ async function loadCutouts() {
 const yearOf = b => parseInt(b.built, 10) || parseInt(b.year, 10) || 0; // no year: sorts as oldest
 let paradeKey = '', flow = 0;
 /**
- * Every bike stands along the bottom of the header, newest build first, with uneven gaps: its cutout if it
- * has one, otherwise the logo's bike drawing as a stand-in (no text). The row rolls slowly forward (the way the bikes face, to the right) and
- * wraps around, so it never runs out. It also scrolls by trackpad, touch, drag or arrow keys, and the roll
- * waits a few seconds after any touch. Clicking a bike opens its section below.
+ * The bikes that have a cutout ride along the bottom of the header. Nothing shows until the cutouts have
+ * loaded; then they come in from the left edge, newest build in front, evenly spaced, and keep rolling
+ * forward (to the right, the way they face), wrapping around so the row never runs out. It also scrolls by
+ * trackpad, touch, drag or arrow keys, and the roll waits a few seconds after any touch. Clicking a bike
+ * opens its section below. A bike without a cutout is not in the row.
  */
 function parade() {
   loadCutouts();
   const box = $('#parade');
-  const riders = state.site.bikes.filter(b => b.visible !== false
+  const riders = state.site.bikes.filter(b => b.visible !== false && cutSrc(b)
       && (!state.engine || same(engineOf(b), state.engine))
       && (!state.tag || list(b.tags).some(t => same(t, state.tag)))
       && (!state.color || colors(b.colors).some(c => same(c.name, state.color))))
-    .map((b, i) => ({ b, i })).sort((x, y) => yearOf(y.b) - yearOf(x.b) || x.i - y.i).map(x => x.b);
-  const key = riders.map(b => `${b.slug}:${cutSrc(b) ? b.cutout.id + (b.cutout.v || '') : ''}:${b.cutout_flip || ''}:${b.cutout_brightness || ''}:${b.name}`).join('|') + '@' + state.open + '@' + Math.round(innerWidth / 100);
+    .map((b, i) => ({ b, i })).sort((x, y) => yearOf(x.b) - yearOf(y.b) || y.i - x.i).map(x => x.b); // oldest at the left, so the newest leads
+  // row_bike_size in Config: 100 is the normal height, 150 half as tall again; kept between 40 and 250
+  const size = Math.min(250, Math.max(40, parseFloat(state.site.config.row_bike_size) || 100));
+  box.style.setProperty('--size', size / 100);
+  const key = riders.map(b => `${b.slug}:${cutSrc(b) ? b.cutout.id + (b.cutout.v || '') : ''}:${b.cutout_flip || ''}:${b.cutout_brightness || ''}:${b.name}`).join('|') + '@' + state.open + '@' + Math.round(innerWidth / 100) + '@' + size;
   if (key === paradeKey) return;
-  const keep = paradeKey ? box.scrollLeft : null;
+  const keep = parade.rolling ? box.scrollLeft : null; // a row already on screen keeps its place; a first row starts off the left edge
   paradeKey = key;
   cancelAnimationFrame(flow);
-  const gaps = parade.gaps || (parade.gaps = {}); // uneven, but steady for the length of a visit
-  const set = copy => riders.map(b => `<button type="button" class="parade__bike${cutSrc(b) ? '' : ' parade__bike--stand'}${b.slug === state.open ? ' is-on' : ''}" data-open="${esc(b.slug)}" title="${esc(b.name)}" aria-label="${esc(b.name)}"${copy ? ' tabindex="-1" aria-hidden="true"' : ` aria-expanded="${b.slug === state.open}"`} style="margin-left:${gaps[b.slug] || (gaps[b.slug] = (2 + Math.random() * 7).toFixed(1))}vw">
-      ${cutSrc(b) ? `<img src="${esc(cutSrc(b))}" alt="" draggable="false" style="--b:${cutBright(b)}"${/^(yes|true|1)$/i.test(b.cutout_flip || '') ? ' class="is-flipped"' : ''}>` : `<svg viewBox="0 0 ${BIKE.w} ${BIKE.h}" aria-hidden="true"><path fill-rule="evenodd" d="${BIKE.body}${BIKE.front}"/></svg>`}</button>`).join('');
+  const set = copy => riders.map(b => `<button type="button" class="parade__bike${b.slug === state.open ? ' is-on' : ''}" data-open="${esc(b.slug)}" title="${esc(b.name)}" aria-label="${esc(b.name)}"${copy ? ' tabindex="-1" aria-hidden="true"' : ` aria-expanded="${b.slug === state.open}"`}">
+      <img src="${esc(cutSrc(b))}" alt="" draggable="false" style="--b:${cutBright(b)}"${/^(yes|true|1)$/i.test(b.cutout_flip || '') ? ' class="is-flipped"' : ''}></button>`).join('');
   box.hidden = !riders.length;
   box.innerHTML = set(false);
-  if (!riders.length) return;
+  if (!riders.length) { parade.rolling = false; return; }
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // The roll needs the row to repeat. Images size themselves by height, so one set's width is only known
   // once they have loaded: measure, then lay down enough copies to cover the header twice over.
   const lay = () => {
-    const one = box.scrollWidth;
+    // width of one set, gap included. Not scrollWidth: a set narrower than the header would measure as the header.
+    const btns = box.querySelectorAll('.parade__bike'), W = box.clientWidth;
+    const one = btns[btns.length - 1].getBoundingClientRect().right - btns[0].getBoundingClientRect().left + parseFloat(getComputedStyle(btns[0]).marginLeft);
     if (still || one < 40) return;
-    const copies = Math.max(2, Math.ceil((box.clientWidth * 2) / one) + 1);
-    box.innerHTML = set(false) + Array.from({ length: copies - 1 }, () => set(true)).join('');
-    let pos = keep != null ? keep % one : one, last = 0;
+    const copies = Math.max(2, Math.ceil((W * 2) / one) + 1);
+    // an empty stretch after the last copy is where the row starts, so the bikes ride in from the left edge
+    box.innerHTML = set(false) + Array.from({ length: copies - 1 }, () => set(true)).join('') + `<span class="parade__lead" style="flex:none;width:${W}px"></span>`;
+    const wrap = one * copies - W; // furthest the row may sit once it is looping
+    let pos = keep != null ? Math.min(keep, wrap) : one * copies, last = 0;
+    let run = keep != null ? Infinity : 0; // how far the row has come since it first rode in
     box.scrollLeft = pos;
+    parade.rolling = true;
     if (!parade.bound) { parade.bound = true; ['pointerdown', 'wheel', 'touchstart', 'keydown', 'pointermove'].forEach(ev => box.addEventListener(ev, () => { parade.held = performance.now() + 5000; }, { passive: true })); }
     const step = t => {
       flow = requestAnimationFrame(step);
       const dt = Math.min(64, t - (last || t)); last = t;
-      const end = box.scrollWidth - box.clientWidth;
       if (t < (parade.held || 0)) { // in the visitor's hands: just keep the loop seamless
-        if (box.scrollLeft <= 0) box.scrollLeft += one; else if (box.scrollLeft >= end - 1) box.scrollLeft -= one;
+        if (box.scrollLeft <= 0) box.scrollLeft += one; else if (box.scrollLeft > wrap && pos <= wrap) box.scrollLeft -= one;
         pos = box.scrollLeft; return;
       }
-      pos -= dt * 0.014; // the row slides right, about 14 px a second
+      // riding in, the row moves briskly so the header fills in about ten seconds, then eases down to a stroll
+      const speed = 14 + 130 * Math.max(0, 1 - run / (W * 0.9)) ** 0.7; // px a second
+      pos -= dt * speed / 1000; run += dt * speed / 1000;
       if (pos <= 0) pos += one;
       box.scrollLeft = pos;
     };
