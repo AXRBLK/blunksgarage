@@ -92,6 +92,27 @@ const field = (f, v, ph, cls = '') => `<input class="ed ${cls}" data-f="${f}" va
 const FMT = `<div class="rte__bar" aria-label="Text formatting"><button type="button" data-fmt="bold" title="Bold"><b>B</b></button><button type="button" data-fmt="italic" title="Italic"><i>I</i></button><button type="button" data-fmt="underline" title="Underline"><u>U</u></button><button type="button" data-fmt="mark" title="Highlight"><mark>H</mark></button><button type="button" data-fmt="insertUnorderedList" title="Bulleted list">&bull; List</button><button type="button" data-fmt="link" title="Add a link">Link</button><button type="button" data-fmt="unlink" title="Remove link">Unlink</button><span class="fmt__url" hidden><input type="url" placeholder="https://\u2026" aria-label="Link address"><button type="button" data-fmt="link-ok">Add</button></span><span class="rte__hint" role="status"></span></div>`;
 /** A text box with its own formatting buttons above it. */
 const richBox = (f, html, ph, inline, attr = 'data-rich') => `<div class="rte${inline ? ' rte--inline' : ''}">${FMT}<div class="ed ed--rich" contenteditable="true" ${attr}="${f}"${inline ? ' data-inline' : ''} data-ph="${esc(ph)}" role="textbox" aria-label="${esc(ph)}">${html}</div></div>`;
+const NOTE_ICON = '<svg class="press__ico note__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="13" height="18" rx="1.5"/><path d="M4 7H2.5M4 12H2.5M4 17H2.5M7.5 8h6M7.5 11.5h6M7.5 15h3.5"/><path d="m20.5 6.5-6 9-1 2.5 2.2-1.5 6-9z"/></svg>';
+/** Press articles and Judd's build notes (Instagram posts) share one editor: label, date, link, look-up and remove. */
+const LISTS = {
+  press: { title: 'Press', label: 'Link label', date: 'Date published', add: 'Paste an article link', more: 'Add another article', del: 'Remove this link' },
+  notes: { title: 'Build notes', label: 'Caption', date: 'Date posted', add: 'Paste an Instagram post link', more: 'Add another build note', del: 'Remove this note' },
+};
+function linkList(b, f) {
+  const L = LISTS[f], items = press(b[f]), adding = !items.length || (b.adding || {})[f];
+  return `<div class="pressed${f === 'notes' ? ' pressed--notes' : ''}" data-list="${f}"><h3>${L.title}</h3>
+    ${items.map((it, k) => { const g = pressGuess(it.url); return `<div class="pressed__item" data-k="${k}">
+      ${f === 'notes' ? NOTE_ICON : `<img class="press__ico" src="${esc(it.icon || g.icon)}" alt="" onerror="this.style.visibility='hidden'">`}
+      <input class="ed" data-press="title" value="${esc(it.title)}" placeholder="${L.label}" aria-label="${L.label}">
+      <input class="ed ed--date" type="date" data-press="date" value="${esc(it.date || g.date)}" aria-label="${L.date}">
+      <input class="ed ed--url" type="url" data-press="url" value="${esc(it.url)}" placeholder="https://\u2026" aria-label="Link">
+      <button type="button" data-act="press-refresh" title="Look the link up again">&#8635;</button>${twoStep('press-del', '&times;', L.del)}</div>`; }).join('')}
+    ${adding
+      ? `<div class="pressed__add">${f === 'notes' ? NOTE_ICON : '<span class="press__ico"></span>'}<input class="ed ed--url" type="url" placeholder="${L.add}" aria-label="${L.add}" data-press-add></div>`
+      : `<button type="button" class="pressed__more" data-act="press-more" title="${L.more}" aria-label="${L.more}">+</button>`}
+  </div>`;
+}
+const listOf = el => el.closest('[data-list]')?.dataset.list || 'press';
 const twoStep = (act, label, title) => `<button type="button" data-act="${act}" data-confirm title="${esc(title)}">${label}</button>`;
 
 /** "Added Dec 10, 2026, 8:55 PM" from the bike's added stamp, in the reader's own time zone. */
@@ -146,17 +167,8 @@ function bikeRow(b, i) {
         <div class="richrow"><span>Shows</span>${richBox('shows', links(b.shows), 'Shows', true)}</div>
       </div>
       ${richBox('description', rich(b.description), 'The story of this bike…')}
-      <div class="pressed"><h3>Press</h3>
-        ${press(b.press).map((it, k) => { const g = pressGuess(it.url); return `<div class="pressed__item" data-k="${k}">
-          <img class="press__ico" src="${esc(it.icon || g.icon)}" alt="" onerror="this.style.visibility='hidden'">
-          <input class="ed" data-press="title" value="${esc(it.title)}" placeholder="Link label" aria-label="Link label">
-          <input class="ed ed--date" type="date" data-press="date" value="${esc(it.date || g.date)}" aria-label="Date published">
-          <input class="ed ed--url" type="url" data-press="url" value="${esc(it.url)}" placeholder="https://\u2026" aria-label="Link">
-          <button type="button" data-act="press-refresh" title="Look the link up again">&#8635;</button>${twoStep('press-del', '&times;', 'Remove this link')}</div>`; }).join('')}
-        ${!press(b.press).length || b.addingPress
-          ? `<div class="pressed__add"><span class="press__ico"></span><input class="ed ed--url" type="url" placeholder="Paste an article link" aria-label="Paste an article link" data-press-add></div>`
-          : `<button type="button" class="pressed__more" data-act="press-more" title="Add another article" aria-label="Add another article">+</button>`}
-      </div>
+      ${linkList(b, 'notes')}
+      ${linkList(b, 'press')}
     </div>
     <div class="bike-row__tags"><h3>${esc(draft.config.tags_label || 'Category')}</h3>
       <div class="chips chips--col">${tagChips}<input type="text" class="ed" list="all-tags" placeholder="Add a tag, press Enter" aria-label="Add a tag" data-tag-add></div></div>
@@ -338,7 +350,7 @@ document.addEventListener('input', e => {
     if (img) img.style.cssText = cutStyle(b);
     touch();
   }
-  else if (t.dataset.press) { const b = bikeOf(t), items = press(b.press); items[+t.closest('[data-k]').dataset.k][t.dataset.press] = t.value.trim(); b.press = pressText(items); touch(); }
+  else if (t.dataset.press) { const b = bikeOf(t), f = listOf(t), items = press(b[f]); items[+t.closest('[data-k]').dataset.k][t.dataset.press] = t.value.trim(); b[f] = pressText(items); touch(); }
   else if (('builtWord' in t.dataset || 'builtYear' in t.dataset) && bikeOf(t)) {
     const box = t.closest('.builtpick'), word = box.querySelector('[data-built-word]').checked ? 'Restored' : 'Built', yr = box.querySelector('[data-built-year]').value.trim();
     box.querySelector('[data-built-year]').placeholder = word === 'Restored' ? 'Year restored' : 'Year built';
@@ -365,7 +377,7 @@ document.addEventListener('change', e => {
   }
   if (t.dataset.cfg === 'engine_types') render();
   if ('pressAdd' in t.dataset && t.value.trim()) addPress(t); // typed rather than pasted: looked up on leaving the field
-  if (t.dataset.press === 'url' && t.value.trim()) lookUp(bikeOf(t), +t.closest('[data-k]').dataset.k);
+  if (t.dataset.press === 'url' && t.value.trim()) lookUp(bikeOf(t), +t.closest('[data-k]').dataset.k, listOf(t));
   if (t.dataset.upload) upload(t);
   if ('cutNew' in t.dataset && t.files[0]) { const f = t.files[0], b = bikeOf(t); t.value = ''; cut(b, async () => f); }
   if ('headerNew' in t.dataset && t.files[0]) { const f = t.files[0]; t.value = ''; newHeader(f); }
@@ -392,7 +404,7 @@ document.addEventListener('paste', e => {
   // a link pasted into a press row is looked up straight away, once the paste has landed in the field
   if ('pressAdd' in (t.dataset || {})) { setTimeout(() => addPress(t)); return; }
   if ('bat' in (t.dataset || {})) { setTimeout(() => importListing(t)); return; } // a pasted listing link starts the import by itself
-  if (t.dataset?.press === 'url') { const b = bikeOf(t), k = +t.closest('[data-k]').dataset.k; setTimeout(() => lookUp(b, k)); return; }
+  if (t.dataset?.press === 'url') { const b = bikeOf(t), k = +t.closest('[data-k]').dataset.k, f = listOf(t); setTimeout(() => lookUp(b, k, f)); return; }
   if (!richOf(t)) return;
   e.preventDefault();
   document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain'));
@@ -406,7 +418,7 @@ document.addEventListener('submit', e => {
   if (!name) return;
   let slug = slugify(name), n = 2;
   while (draft.bikes.some(b => b.slug === slug)) slug = `${slugify(name)}-${n++}`;
-  draft.bikes.unshift({ slug, name, added: new Date().toISOString(), cutout: null, cutout_flip: '', cutout_brightness: '', cutout_contrast: '', cutout_saturation: '', cutout_size: '', year: '', brand: '', model: '', engine: '', built: '', weight: '', colors: '', press: '', shows: '', tags: '', description: '', visible: true, images: [] });
+  draft.bikes.unshift({ slug, name, added: new Date().toISOString(), cutout: null, cutout_flip: '', cutout_brightness: '', cutout_contrast: '', cutout_saturation: '', cutout_size: '', year: '', brand: '', model: '', engine: '', built: '', weight: '', colors: '', press: '', notes: '', shows: '', tags: '', description: '', visible: true, images: [] });
   touch(); render();
   $(`[data-slug="${slug}"]`)?.scrollIntoView({ block: 'center' });
 });
@@ -444,9 +456,9 @@ document.addEventListener('click', e => {
   else if (act === 'erase-undo') { eraseUndo(); return; }
   else if (act === 'erase-save') { eraseSave(b); return; }
   else if (act === 'erase-cancel') { erase = null; render(); return; }
-  else if (act === 'press-more') { b.addingPress = true; render(); $(`[data-slug="${b.slug}"] [data-press-add]`)?.focus(); return; }
-  else if (act === 'press-refresh') { lookUp(b, +btn.closest('[data-k]').dataset.k); return; }
-  else if (act === 'press-del') b.press = pressText(press(b.press).filter((x, n) => n !== +btn.closest('[data-k]').dataset.k));
+  else if (act === 'press-more') { const f = listOf(btn); b.adding = { ...(b.adding || {}), [f]: true }; render(); $(`[data-slug="${b.slug}"] [data-list="${f}"] [data-press-add]`)?.focus(); return; }
+  else if (act === 'press-refresh') { lookUp(b, +btn.closest('[data-k]').dataset.k, listOf(btn)); return; }
+  else if (act === 'press-del') { const f = listOf(btn); b[f] = pressText(press(b[f]).filter((x, n) => n !== +btn.closest('[data-k]').dataset.k)); }
   else return;
   touch(); render();
 });
@@ -479,32 +491,36 @@ function addPress(box) {
   let url = box.value.trim();
   if (!url) return;
   if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
-  const b = bikeOf(box), items = press(b.press), g = pressGuess(url);
-  if (!b || items.some(i => i.url === url)) return; // paste and Enter can both fire: add once
+  const b = bikeOf(box);
+  if (!b) return;
+  const f = instaDate(url) ? 'notes' : listOf(box); // an Instagram post is a build note, wherever it was pasted
+  const items = press(b[f]), g = pressGuess(url);
+  if (items.some(i => i.url === url)) return; // paste and Enter can both fire: add once
   box.value = '';
-  b.addingPress = false;
-  items.push({ title: g.host, url, date: g.date, icon: '' });
-  b.press = pressText(items);
+  b.adding = { ...(b.adding || {}), [listOf(box)]: false };
+  items.push({ title: f === 'notes' ? '' : g.host, url, date: g.date, icon: '' });
+  if (f === 'notes') items.sort((x, y) => (x.date || '9').localeCompare(y.date || '9')); // a build log reads oldest first
+  b[f] = pressText(items);
   touch(); render();
-  lookUp(b, items.length - 1);
+  lookUp(b, items.findIndex(i => i.url === url), f);
 }
 
 /** Asks the backend to read the article's title, date and favicon; keeps what the address gave if it cannot. */
-async function lookUp(b, k) {
-  const url = press(b.press)[k]?.url;
+async function lookUp(b, k, f = 'press') {
+  const url = press(b[f])[k]?.url;
   if (!url || busy) return;
   busy = 'Looking up the link\u2026'; status();
   let note = 'Link details filled in. Edit the label or date if they are off.';
   try {
     const d = await api('preview', { url });
-    const items = press(b.press), it = items[k];
+    const items = press(b[f]), it = items[k];
     if (it && it.url === url) {
       if (d.title) it.title = d.title;
       const fromLink = instaDate(url);
       if (fromLink) it.date = fromLink; // exact, from the post code
       else if (d.date) it.date = d.date;
       if (d.icon) it.icon = d.icon;
-      b.press = pressText(items);
+      b[f] = pressText(items);
       if (fromLink) note = d.title ? 'Instagram post: date taken from the link, caption filled in. Edit the label as needed.' : 'Instagram post: date taken from the link. Instagram would not share the caption, so type a label.';
       else if (!d.fetched) note = 'That site would not let the page be read, so the label and date come from the address. Edit them as needed.';
       else if (!d.date && !it.date) note = 'Found the title but no publish date. Add the date by hand if you know it.';
@@ -529,7 +545,7 @@ async function importListing(box) {
     const flat = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
     const engine = list(draft.config.engine_types).find(t => flat(t) === flat(d.model)) || '';
     const bike = { slug, name: d.name, added: new Date().toISOString(), cutout: null, cutout_flip: '', cutout_brightness: '', cutout_contrast: '', cutout_saturation: '', cutout_size: '', cutout_brightness: '', cutout_contrast: '', cutout_saturation: '', cutout_size: '', year: d.year, brand: d.brand, model: d.model, engine, built: '', weight: '', colors: '',
-      press: pressText([d.press]), shows: '', tags: '', description: d.description, visible: true, images: [] };
+      press: pressText([d.press]), notes: '', shows: '', tags: '', description: d.description, visible: true, images: [] };
     draft.bikes.unshift(bike);
     box.value = '';
     touch(); render();
@@ -663,7 +679,7 @@ async function save() {
   busy = 'Saving…'; status();
   const imageOrder = {};
   draft.bikes.forEach(b => { if (b.reordered) imageOrder[b.slug] = b.images.filter(im => im.id).map(im => im.id); });
-  const bikes = draft.bikes.map(({ images, cutout, reordered, addingPress, ...b }) => b);
+  const bikes = draft.bikes.map(({ images, cutout, reordered, adding, ...b }) => b);
   try {
     const { site } = await api('save', { config: draft.config, bikes, imageOrder });
     state.site = site; draft = clone(site); dirty = false; busy = '';

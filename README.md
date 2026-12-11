@@ -51,6 +51,7 @@ Everything lives in the **Blunk's Garage** folder in Google Drive (ab@xerophytel
 | `weight` | Shown as written. Leave blank to hide the line |
 | `colors` | Comma separated, each a name and a hex code: `Gulf blue #6bb7e0, Orange #f26b1d` |
 | `press` | One article per line: `Title \| https://url \| 2021-11-30 \| https://icon-url`. Only the title and link are required |
+| `notes` | Judd's build notes: Instagram posts, one per line in the same form as `press` (caption | link | date). Shown as "Build notes" above Press, oldest first, with a notebook icon. In the editor an Instagram link pasted anywhere lands here; the date is read from the post code in the link, and the caption is pulled from the post when Instagram allows it |
 | `shows` | HTML from the editor, or plain text |
 | `tags` | Comma separated. Shown under **Category**; clicking one filters the page |
 | `description` | HTML from the editor, or by hand: blank line = new paragraph, links as `[text](https://url)` |

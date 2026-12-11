@@ -1,6 +1,6 @@
 import { API_URL } from './config.js';
 // Bumped with each change to the editor or cutout code, so browsers fetch the new files instead of a cached copy.
-export const BUILD = '20261210x';
+export const BUILD = '20261210y';
 import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -413,6 +413,17 @@ function pressHtml(b) {
   }).join('')}</ul></div>`;
 }
 
+const NOTE_ICON = '<svg class="press__ico note__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="13" height="18" rx="1.5"/><path d="M4 7H2.5M4 12H2.5M4 17H2.5M7.5 8h6M7.5 11.5h6M7.5 15h3.5"/><path d="m20.5 6.5-6 9-1 2.5 2.2-1.5 6-9z"/></svg>';
+/** Judd's build notes: Instagram posts about the build, oldest first, each the caption linking to the post. */
+function notesHtml(b, cfg) {
+  const items = press(b.notes).filter(i => i.url || i.title).map(i => ({ ...i, date: i.date || pressGuess(i.url).date }))
+    .sort((x, y) => (x.date || '9').localeCompare(y.date || '9'));
+  if (!items.length) return '';
+  return `<div class="press notes"><h3>${esc(cfg.notes_label || 'Build notes')}</h3><ul>${items.map(i => `<li>${NOTE_ICON}
+      <span>${i.url ? `<a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title || 'Post on Instagram')}</a>` : esc(i.title)}
+      <small class="mono">${esc([i.date && niceDate(i.date), 'Instagram'].filter(Boolean).join(' \u00b7 '))}</small></span></li>`).join('')}</ul></div>`;
+}
+
 function bikeHtml(b, cfg) {
   galleries[b.slug] = b.images || [];
   const dots = colors(b.colors).map(c => `<a href="#" class="swatch${same(c.name, state.color) ? ' is-on' : ''}" data-color="${esc(c.name)}" title="${esc(c.name)}" aria-label="Color: ${esc(c.name)}" style="--c:${esc(c.hex || '#ccc')}"></a>`).join('');
@@ -425,7 +436,7 @@ function bikeHtml(b, cfg) {
     <button type="button" class="rowclose" data-open="${esc(b.slug)}" aria-label="Close ${esc(b.name)}">Close &times;</button>
     <header><h2 class="nick">${esc(b.name)}</h2><p class="mono">${esc(modelLine(b))}</p>
       ${engineOf(b) ? `<p class="mono"><a href="#" data-engine="${esc(engineOf(b))}" title="Show all ${esc(engineOf(b))} bikes">${esc(engineOf(b))}</a></p>` : ''}</header>
-    <div class="bike-row__text"><div class="meta">${meta}</div><div class="prose">${rich(b.description)}</div>${pressHtml(b)}</div>
+    <div class="bike-row__text"><div class="meta">${meta}</div><div class="prose">${rich(b.description)}</div>${notesHtml(b, cfg)}${pressHtml(b)}</div>
     <div class="bike-row__tags">${tags ? `<h3>${esc(cfg.tags_label || 'Category')}</h3><p class="mono">${tags}</p>` : ''}</div>
     <div class="thumbs" data-gallery="${esc(b.slug)}">${thumbs}</div>
   </article>`;

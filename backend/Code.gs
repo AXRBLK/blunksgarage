@@ -16,7 +16,7 @@ var SHEET_ID = '1371wSScajnVecEvNOq5V3LQquVI9coOsvqYGucQ3_yM';
 var IMAGES_FOLDER_ID = '1WQ95qV__LaY7syWmsUKQrKrKUssiMb2r';
 var CACHE_KEY = 'site-v1';
 var CACHE_SECONDS = 300; // photos added to Drive by hand show up within 5 minutes; sheet edits and editor saves show at once
-var BIKE_COLUMNS = ['order', 'slug', 'name', 'year', 'brand', 'model', 'engine', 'built', 'weight', 'colors', 'press', 'shows', 'tags', 'description', 'cutout_flip', 'cutout_brightness', 'cutout_contrast', 'cutout_saturation', 'cutout_size', 'added', 'visible'];
+var BIKE_COLUMNS = ['order', 'slug', 'name', 'year', 'brand', 'model', 'engine', 'built', 'weight', 'colors', 'press', 'notes', 'shows', 'tags', 'description', 'cutout_flip', 'cutout_brightness', 'cutout_contrast', 'cutout_saturation', 'cutout_size', 'added', 'visible'];
 var CUTOUT = /^_cutout\.(png|webp)$/i; // the background-free photo used for the ride across the header
 var MAX_FAILS = 8; // wrong passcodes allowed per 10 minutes
 
