@@ -14,7 +14,7 @@
 var SHEET_ID = '1371wSScajnVecEvNOq5V3LQquVI9coOsvqYGucQ3_yM';
 var IMAGES_FOLDER_ID = '1WQ95qV__LaY7syWmsUKQrKrKUssiMb2r';
 var CACHE_KEY = 'site-v1';
-var CACHE_SECONDS = 300; // hand edits to the sheet or Drive show up within 5 minutes; editor saves show at once
+var CACHE_SECONDS = 300; // photos added to Drive by hand show up within 5 minutes; sheet edits and editor saves show at once
 var BIKE_COLUMNS = ['order', 'slug', 'name', 'year', 'model', 'engine', 'built', 'weight', 'colors', 'press', 'shows', 'tags', 'description', 'visible'];
 var MAX_FAILS = 8; // wrong passcodes allowed per 10 minutes
 
@@ -289,8 +289,19 @@ function deleteImage_(req) {
 function authorize() {
   Logger.log('Sheet: ' + SpreadsheetApp.openById(SHEET_ID).getName());
   shareImages();
+  watchSheet();
   UrlFetchApp.fetch('https://www.google.com/generate_204', { muteHttpExceptions: true });
   Logger.log('Bikes found: ' + buildSite_().bikes.map(function (b) { return b.slug + ' (' + b.images.length + ' images)'; }).join(', '));
+}
+
+/**
+ * Clears the cache the moment the sheet is edited by hand, so the site shows the change on the next reload
+ * instead of up to five minutes later. Safe to run more than once.
+ */
+function watchSheet() {
+  var has = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'clearCache'; });
+  if (!has) ScriptApp.newTrigger('clearCache').forSpreadsheet(SHEET_ID).onEdit().create();
+  Logger.log('Sheet edits now clear the cache right away.');
 }
 
 /** Makes the images folder "anyone with the link can view" so the site can show the photos. */

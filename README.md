@@ -53,7 +53,7 @@ Everything lives in the **Blunk's Garage** folder in Google Drive (ab@xerophytel
 
 **Photos** go in `images/<slug>/`, one folder per bike. Any image dropped in the folder shows up; file name sets the order (`beast-01.jpg`, `beast-02.jpg`, ...). A name starting with `_` is skipped. `images/site/` holds site art: files starting with `about` appear in the About section.
 
-Edits show up within about five minutes (the API caches). To see them immediately, run `clearCache` in the Apps Script editor.
+Sheet edits show on the next reload (running `authorize` sets up a trigger that clears the API's cache whenever the sheet changes). Photos dropped into Drive by hand can take up to five minutes; `clearCache` in the Apps Script editor, or adding `?fresh=1` to the `/exec` URL once, skips the wait.
 
 **Filters.** Show (engine type), Category (tag) and color combine: a bike must match all that are set. Clicking the active tag or color again clears it. The current filter is kept in the URL, so a filtered view can be shared.
 
