@@ -645,4 +645,5 @@ body[data-view="grid"] #rowload { left: 50%; bottom: 50%; transform: translateX(
 .settings { scroll-margin-top: 90px; }
 
 .parade__bike.is-ahead { visibility: hidden; }
-@media (max-width: 620px) { .rowchev--l { display: none !important; } }
+
+@media (max-width: 620px) { .rowchev--l { display: none !important; } } /* phones: one chevron, on the right */

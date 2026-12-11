@@ -1,7 +1,7 @@
-import { API_URL } from './config.js?v=202612111620';
+import { API_URL } from './config.js?v=202612111624';
 // Bumped with each change to the editor or cutout code, so browsers fetch the new files instead of a cached copy.
-export const BUILD = '202612111620';
-import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js?v=202612111620';
+export const BUILD = '202612111624';
+import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js?v=202612111624';
 
 const $ = (s, el = document) => el.querySelector(s);
 const CACHE_KEY = 'blunksgarage-site-v2';
@@ -302,7 +302,7 @@ function parade() {
       if (led) { while (parade.x > 0) parade.x -= one; while (parade.x < W - full) parade.x += one; }
       else if (parade.x < -full) parade.x = -full;
     };
-    parade.nudge = dx => { if (phone.matches) dx = Math.max(0, dx); /* phones: the row only moves the way the bikes face */ beganScrolling(); parade.x += dx; fit(); track.style.transform = `translate3d(${parade.x}px,0,0)`; };
+    parade.nudge = dx => { if (dx < 0) track.querySelectorAll('.is-ahead').forEach(el => el.classList.remove('is-ahead')); /* pulled back: show what was ahead */ beganScrolling(); parade.x += dx; fit(); track.style.transform = `translate3d(${parade.x}px,0,0)`; };
     parade.rolling = true;
     rowLoading(false);
     let last = 0;
@@ -470,7 +470,8 @@ document.addEventListener('click', e => {
   if (!c || parade.x == null) return;
   hold();
   beganScrolling();
-  parade.target = (parade.target ?? parade.x) + (phone.matches ? 1 : -c.dataset.row) * $('#parade').clientWidth * 0.7; // phones: only the right chevron, and it moves the row along the way the bikes face
+  if (+c.dataset.row > 0) document.querySelectorAll('#parade .is-ahead').forEach(el => el.classList.remove('is-ahead'));
+  parade.target = (parade.target ?? parade.x) - +c.dataset.row * $('#parade').clientWidth * 0.7;
 });
 
 function pills(cfg) {
