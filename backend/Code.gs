@@ -17,10 +17,11 @@ var IMAGES_FOLDER_ID = '1WQ95qV__LaY7syWmsUKQrKrKUssiMb2r';
 var CACHE_KEY = 'site-v1';
 var CACHE_SECONDS = 300; // photos added to Drive by hand show up within 5 minutes; sheet edits and editor saves show at once
 var BIKE_COLUMNS = ['order', 'slug', 'name', 'year', 'brand', 'model', 'engine', 'built', 'weight', 'colors', 'press', 'shows', 'tags', 'description', 'cutout_flip', 'visible'];
-var CUTOUT_NAME = '_cutout.png'; // the background-free photo used for the ride across the header
+var CUTOUT = /^_cutout\.(png|webp)$/i; // the background-free photo used for the ride across the header
 var MAX_FAILS = 8; // wrong passcodes allowed per 10 minutes
 
 function doGet(e) {
+  if (e && e.parameter && e.parameter.cutouts) return ContentService.createTextOutput(JSON.stringify({ cutouts: cutouts_() })).setMimeType(ContentService.MimeType.JSON);
   var fresh = e && e.parameter && e.parameter.fresh;
   var cache = CacheService.getScriptCache();
   var json = fresh ? null : cache.get(CACHE_KEY);
@@ -45,7 +46,7 @@ function buildSite_(includeHidden) {
       delete b.family;
       if (includeHidden) b.visible = String(b.visible).toUpperCase() !== 'FALSE'; else delete b.visible;
       b.images = folders[b.slug] ? listImages_(folders[b.slug]) : [];
-      b.cutout = folders[b.slug] ? named_(folders[b.slug], CUTOUT_NAME) : null;
+      b.cutout = folders[b.slug] ? cutout_(folders[b.slug]) : null;
       return b;
     });
 
@@ -78,12 +79,34 @@ function imageFolders_() {
   return out;
 }
 
-/** {id, name} of the file with this exact name in a folder, or null. */
-function named_(folder, name) {
-  var it = folder.getFilesByName(name);
-  if (!it.hasNext()) return null;
-  var f = it.next();
-  return { id: f.getId(), name: name, v: f.getLastUpdated().getTime() };
+/** {id, name, v} of a folder's cutout file, or null. v changes when the cutout is replaced. */
+function cutout_(folder) {
+  var it = folder.getFiles();
+  while (it.hasNext()) {
+    var f = it.next();
+    if (CUTOUT.test(f.getName())) return { id: f.getId(), name: f.getName(), v: f.getLastUpdated().getTime() };
+  }
+  return null;
+}
+
+/**
+ * Every cutout as a data: address, keyed by file id. Drive's own image links flatten a transparent
+ * background to black, so the site gets the cutouts' actual bytes from here instead.
+ */
+function cutouts_() {
+  var out = {}, cache = CacheService.getScriptCache(), folders = imageFolders_();
+  Object.keys(folders).forEach(function (slug) {
+    var c = cutout_(folders[slug]);
+    if (!c) return;
+    var key = 'cut-' + c.id + '-' + c.v, data = cache.get(key);
+    if (!data) {
+      var blob = DriveApp.getFileById(c.id).getBlob();
+      data = 'data:' + blob.getContentType() + ';base64,' + Utilities.base64Encode(blob.getBytes());
+      if (data.length < 95000) { try { cache.put(key, data, 21600); } catch (err) { /* too big to cache: read from Drive each time */ } }
+    }
+    out[c.id] = data;
+  });
+  return out;
 }
 
 /** Image files in a folder, ordered by file name. Names starting with "_" are skipped. */
@@ -225,11 +248,11 @@ function upload_(req) {
   var name = prefix + '-' + ('0' + (max + 1)).slice(-2) + ext;
   if (req.kind === 'cutout' || req.kind === 'header') {
     // one of each: the new file replaces the old one, which goes to the Drive trash
-    if (req.kind === 'cutout' && req.mime !== 'image/png') throw new Error('A cutout must be a PNG.');
+    if (req.kind === 'cutout' && !/^image\/(png|webp)$/.test(req.mime)) throw new Error('A cutout must be a PNG or WebP.');
     if (req.kind === 'header' && slug !== 'site') throw new Error('The header photo belongs in the site folder.');
-    name = req.kind === 'cutout' ? CUTOUT_NAME : 'header' + ext;
+    name = (req.kind === 'cutout' ? '_cutout' : 'header') + ext;
     var olds = folder.getFiles();
-    while (olds.hasNext()) { var o = olds.next(); if (req.kind === 'cutout' ? o.getName() === CUTOUT_NAME : /^header\./i.test(o.getName())) o.setTrashed(true); }
+    while (olds.hasNext()) { var o = olds.next(); if (req.kind === 'cutout' ? CUTOUT.test(o.getName()) : /^header\./i.test(o.getName())) o.setTrashed(true); }
   }
   var file = folder.createFile(Utilities.newBlob(bytes, req.mime, name));
   clearCache();

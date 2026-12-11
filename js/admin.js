@@ -1,7 +1,7 @@
 // The editor. Loaded only after three clicks on the map (or #edit in the address).
 // Works on a draft copy of the site; nothing reaches the sheet until Save.
 import { LOGO_VIEWS } from './logo.js';
-import { state, render, loading, API_URL, esc, list, same, cleanHtml, rich, links, colors, engineOf, imgUrl, useSite, press, pressText, pressGuess } from './app.js';
+import { state, render, loading, API_URL, esc, list, same, cleanHtml, rich, links, colors, engineOf, imgUrl, useSite, press, pressText, pressGuess, cutData, cutSrc } from './app.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -148,7 +148,7 @@ function bikeRow(b, i) {
     <div class="bike-row__photos">
       <div class="thumbs thumbs--edit">${photoTiles(b.images || [], b.slug)}</div>
       <div class="cutbox"><h3>Header ride</h3>
-        ${b.cutout ? `<div class="cutbox__img"><img src="${esc(imgUrl(b.cutout, 500))}" alt="Cutout of ${esc(b.name)}"${/^(yes|true|1)$/i.test(b.cutout_flip || '') ? ' class="is-flipped"' : ''}></div>
+        ${b.cutout ? `<div class="cutbox__img">${cutSrc(b) ? `<img src="${esc(cutSrc(b))}" alt="Cutout of ${esc(b.name)}"${/^(yes|true|1)$/i.test(b.cutout_flip || '') ? ' class="is-flipped"' : ''}>` : '<span class="cutbox__wait">Loading the cutout\u2026</span>'}</div>
           <p class="cutbox__note">It rides left to right. If it is pointing backwards, flip it.</p>
           <div class="rowbtns"><button type="button" data-act="cut-flip">Flip</button>${twoStep('cut-del', 'Remove', 'Remove the cutout')}</div>`
         : '<p class="cutbox__note">No cutout yet. Press &#9986; on a side-on photo above, or use a new photo:</p>'}
@@ -546,9 +546,10 @@ async function cut(b, getBlob) {
     const blob = await getBlob();
     busy = 'Cutting away the background\u2026 the first time takes a minute or two'; status();
     const { cutOut } = await import('./cutout.js');
-    const data = await cutOut(blob, p => { busy = `Downloading the cutout tool\u2026 ${Math.round(p * 100)}%`; status(); });
+    const pic = await cutOut(blob, p => { busy = `Downloading the cutout tool\u2026 ${Math.round(p * 100)}%`; status(); });
     busy = 'Saving the cutout to Drive\u2026'; status();
-    const { image } = await api('upload', { slug: b.slug, kind: 'cutout', mime: 'image/png', data });
+    const { image } = await api('upload', { slug: b.slug, kind: 'cutout', ...pic });
+    cutData[image.id] = `data:${pic.mime};base64,${pic.data}`; // show it straight from what was just made
     b.cutout = image;
     const saved = state.site.bikes.find(x => x.slug === b.slug);
     if (saved) saved.cutout = image;

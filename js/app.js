@@ -168,6 +168,22 @@ export function render() {
 
 /* ---------- the ride along the bottom of the header ---------- */
 
+/** Cutout pictures by Drive file id, as data: addresses fetched from the API (Drive's image links lose the transparency). */
+export const cutData = {};
+export const cutSrc = b => (b.cutout && (cutData[b.cutout.id] || '')) || '';
+let cutAsked = '';
+async function loadCutouts() {
+  const need = state.site.bikes.filter(b => b.cutout && b.cutout.id && !cutData[b.cutout.id]).map(b => b.cutout.id + ':' + (b.cutout.v || '')).join('|');
+  if (!need || need === cutAsked || !API_URL) return;
+  cutAsked = need;
+  try {
+    const d = await getJson(API_URL + '?cutouts=1');
+    Object.assign(cutData, d.cutouts || {});
+    parade();
+    if (state.editing && state.adminRender) state.adminRender();
+  } catch (err) { console.warn('Cutouts unavailable.', err); }
+}
+
 const yearOf = b => parseInt(b.built, 10) || parseInt(b.year, 10) || 9999;
 let paradeKey = '';
 /**
@@ -177,7 +193,8 @@ let paradeKey = '';
  */
 function parade() {
   const box = $('#parade');
-  const riders = state.site.bikes.filter(b => b.cutout && b.visible !== false).map((b, i) => ({ b, i })).sort((x, y) => yearOf(x.b) - yearOf(y.b) || x.i - y.i).map(x => x.b);
+  loadCutouts();
+  const riders = state.site.bikes.filter(b => cutSrc(b) && b.visible !== false).map((b, i) => ({ b, i })).sort((x, y) => yearOf(x.b) - yearOf(y.b) || x.i - y.i).map(x => x.b);
   const key = riders.map(b => `${b.cutout.id}:${b.cutout.v || ''}:${b.cutout_flip || ''}`).join('|') + '@' + Math.round(innerWidth / 50);
   if (key === paradeKey) return;
   paradeKey = key;
@@ -191,7 +208,7 @@ function parade() {
   riders.forEach((b, n) => {
     const el = document.createElement('div');
     el.className = 'parade__bike';
-    el.innerHTML = `<img src="${esc(imgUrl(b.cutout, 500))}" data-id="${esc(b.cutout.id || '')}" data-w="500" data-open="${esc(b.slug)}" title="${esc(b.name)}" alt=""${/^(yes|true|1)$/i.test(b.cutout_flip || '') ? ' class="is-flipped"' : ''} style="animation-delay:-${(Math.random() * 0.9).toFixed(2)}s">`;
+    el.innerHTML = `<img src="${esc(cutSrc(b))}" data-open="${esc(b.slug)}" title="${esc(b.name)}" alt=""${/^(yes|true|1)$/i.test(b.cutout_flip || '') ? ' class="is-flipped"' : ''} style="animation-delay:-${(Math.random() * 0.9).toFixed(2)}s">`;
     box.append(el);
     el.animate([{ transform: `translateX(${-run}px)`, offset: 0 }, { transform: `translateX(${W + run}px)`, offset: cross / lap }, { transform: `translateX(${W + run}px)`, offset: 1 }],
       { duration: lap, delay: starts[n], iterations: Infinity, fill: 'backwards' });

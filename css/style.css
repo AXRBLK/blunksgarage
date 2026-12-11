@@ -379,3 +379,5 @@ select.ed { width: auto; min-width: 8em; }
 @keyframes stripes { to { background-position: 51px 0; } }
 @keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
 @media (prefers-reduced-motion: reduce) { #adminload { animation: none; } }
+
+.cutbox__wait { display: block; padding: 18px 0; text-align: center; font: 12.5px var(--sans); color: #777; }
