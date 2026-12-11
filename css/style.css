@@ -573,7 +573,7 @@ body[data-view="grid"] #welcome { text-align: left; margin-top: 1rem; }
   filter: brightness(var(--b, 1)) contrast(var(--c, 1)) saturate(var(--t, 1)) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25)); user-select: none; -webkit-user-drag: none; }
 .gridbike img.is-flipped { scale: -1 1; }
 .gridbike:hover, .gridbike:focus-visible { transform: scale(1.5); z-index: 2; }
-#grid:has(.gridbike:hover) .gridbike:not(:hover) { opacity: 0.5; }
+#grid:has(.gridbike:hover) .gridbike:not(:hover) { opacity: 0.18; }
 .gridbike.is-on img { filter: brightness(var(--b, 1)) contrast(var(--c, 1)) saturate(var(--t, 1)) drop-shadow(0 0 0 #000) drop-shadow(0 3px 4px rgba(0, 0, 0, 0.45)); }
 body[data-view="grid"] .rowchev { display: none !important; }
 body[data-view="grid"] #rowload { left: 50%; bottom: 50%; transform: translateX(-50%); color: var(--ink, #1d1d2b); text-shadow: none; }
