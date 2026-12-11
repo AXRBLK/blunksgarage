@@ -182,13 +182,13 @@ async function loadCutouts() {
   } catch (err) { console.warn('Cutouts unavailable.', err); }
 }
 
-const yearOf = b => parseInt(b.built, 10) || parseInt(b.year, 10) || 9999;
+const yearOf = b => parseInt(b.built, 10) || parseInt(b.year, 10) || 0; // no year: sorts as oldest
 let paradeKey = '', flow = 0;
 /**
- * Every bike stands along the bottom of the header, oldest build first, with uneven gaps: its cutout if it
- * has one, otherwise its name.
- * The row scrolls sideways (trackpad, touch, drag, or arrow keys) and drifts slowly on its own until
- * someone touches it. Clicking a bike opens its section below.
+ * Every bike stands along the bottom of the header, newest build first, with uneven gaps: its cutout if it
+ * has one, otherwise its name. The row rolls slowly forward (the way the bikes face, to the right) and
+ * wraps around, so it never runs out. It also scrolls by trackpad, touch, drag or arrow keys, and the roll
+ * waits a few seconds after any touch. Clicking a bike opens its section below.
  */
 function parade() {
   loadCutouts();
@@ -197,31 +197,45 @@ function parade() {
       && (!state.engine || same(engineOf(b), state.engine))
       && (!state.tag || list(b.tags).some(t => same(t, state.tag)))
       && (!state.color || colors(b.colors).some(c => same(c.name, state.color))))
-    .map((b, i) => ({ b, i })).sort((x, y) => yearOf(x.b) - yearOf(y.b) || x.i - y.i).map(x => x.b);
-  const key = riders.map(b => `${b.slug}:${cutSrc(b) ? b.cutout.id + (b.cutout.v || '') : ''}:${b.cutout_flip || ''}:${b.cutout_brightness || ''}:${b.name}`).join('|') + '@' + state.open;
+    .map((b, i) => ({ b, i })).sort((x, y) => yearOf(y.b) - yearOf(x.b) || x.i - y.i).map(x => x.b);
+  const key = riders.map(b => `${b.slug}:${cutSrc(b) ? b.cutout.id + (b.cutout.v || '') : ''}:${b.cutout_flip || ''}:${b.cutout_brightness || ''}:${b.name}`).join('|') + '@' + state.open + '@' + Math.round(innerWidth / 100);
   if (key === paradeKey) return;
+  const keep = paradeKey ? box.scrollLeft : null;
   paradeKey = key;
   cancelAnimationFrame(flow);
   const gaps = parade.gaps || (parade.gaps = {}); // uneven, but steady for the length of a visit
-  box.innerHTML = riders.map(b => `<button type="button" class="parade__bike${cutSrc(b) ? '' : ' parade__bike--name'}${b.slug === state.open ? ' is-on' : ''}" data-open="${esc(b.slug)}" title="${esc(b.name)}" aria-label="${esc(b.name)}" aria-expanded="${b.slug === state.open}" style="margin-left:${gaps[b.slug] || (gaps[b.slug] = (1.5 + Math.random() * 7).toFixed(1))}vw">
+  const set = copy => riders.map(b => `<button type="button" class="parade__bike${cutSrc(b) ? '' : ' parade__bike--name'}${b.slug === state.open ? ' is-on' : ''}" data-open="${esc(b.slug)}" title="${esc(b.name)}" aria-label="${esc(b.name)}"${copy ? ' tabindex="-1" aria-hidden="true"' : ` aria-expanded="${b.slug === state.open}"`} style="margin-left:${gaps[b.slug] || (gaps[b.slug] = (2 + Math.random() * 7).toFixed(1))}vw">
       ${cutSrc(b) ? `<img src="${esc(cutSrc(b))}" alt="" draggable="false" style="--b:${cutBright(b)}"${/^(yes|true|1)$/i.test(b.cutout_flip || '') ? ' class="is-flipped"' : ''}>` : `<span>${esc(b.name)}</span>`}</button>`).join('');
   box.hidden = !riders.length;
-  if (!riders.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  // slow drift to the far end and back; any touch hands the row over to the visitor for a while
-  let dir = parade.dir || 1, pos = box.scrollLeft, last = 0;
-  if (!parade.bound) { parade.bound = true;
-    ['pointerdown', 'wheel', 'touchstart', 'keydown', 'pointermove'].forEach(ev => box.addEventListener(ev, () => { parade.held = performance.now() + 6000; }, { passive: true })); }
-  const step = t => {
-    flow = requestAnimationFrame(step);
-    const dt = Math.min(64, t - (last || t)); last = t;
-    const max = box.scrollWidth - box.clientWidth;
-    if (max <= 2 || t < (parade.held || 0)) { pos = box.scrollLeft; return; }
-    pos += dir * dt * 0.014; // about 14 px a second
-    if (pos >= max) { pos = max; dir = -1; } else if (pos <= 0) { pos = 0; dir = 1; }
-    parade.dir = dir;
+  box.innerHTML = set(false);
+  if (!riders.length) return;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // The roll needs the row to repeat. Images size themselves by height, so one set's width is only known
+  // once they have loaded: measure, then lay down enough copies to cover the header twice over.
+  const lay = () => {
+    const one = box.scrollWidth;
+    if (still || one < 40) return;
+    const copies = Math.max(2, Math.ceil((box.clientWidth * 2) / one) + 1);
+    box.innerHTML = set(false) + Array.from({ length: copies - 1 }, () => set(true)).join('');
+    let pos = keep != null ? keep % one : one, last = 0;
     box.scrollLeft = pos;
+    if (!parade.bound) { parade.bound = true; ['pointerdown', 'wheel', 'touchstart', 'keydown', 'pointermove'].forEach(ev => box.addEventListener(ev, () => { parade.held = performance.now() + 5000; }, { passive: true })); }
+    const step = t => {
+      flow = requestAnimationFrame(step);
+      const dt = Math.min(64, t - (last || t)); last = t;
+      const end = box.scrollWidth - box.clientWidth;
+      if (t < (parade.held || 0)) { // in the visitor's hands: just keep the loop seamless
+        if (box.scrollLeft <= 0) box.scrollLeft += one; else if (box.scrollLeft >= end - 1) box.scrollLeft -= one;
+        pos = box.scrollLeft; return;
+      }
+      pos -= dt * 0.014; // the row slides right, about 14 px a second
+      if (pos <= 0) pos += one;
+      box.scrollLeft = pos;
+    };
+    flow = requestAnimationFrame(step);
   };
-  flow = requestAnimationFrame(step);
+  const imgs = [...box.querySelectorAll('img')].filter(i => !i.complete);
+  if (!imgs.length) lay(); else { let left = imgs.length; imgs.forEach(i => { i.onload = i.onerror = () => { if (!--left && key === paradeKey) lay(); }; }); }
 }
 
 // drag the row with a mouse; a drag is not a click

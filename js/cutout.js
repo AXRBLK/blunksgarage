@@ -31,6 +31,30 @@ function trim(c) {
   return o;
 }
 /**
+ * Levels the bike: finds where the rear and front tyres touch down (the lowest solid pixel in the outer
+ * thirds of the outline, which skips a side stand hanging in the middle) and rotates the picture so both
+ * sit on the same line. Photos taken at a slant otherwise leave one wheel floating above the bottom edge.
+ */
+export function level(c) {
+  const w = c.width, h = c.height, d = c.getContext('2d').getImageData(0, 0, w, h).data;
+  const solid = (x, y) => d[(y * w + x) * 4 + 3] > 128;
+  let x0 = w, x1 = -1;
+  for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) if (solid(x, y)) { if (x < x0) x0 = x; x1 = x; break; }
+  if (x1 - x0 < 30) return c;
+  const span = (x1 - x0) * 0.3;
+  const lowest = (from, to) => { let best = null; for (let x = Math.round(from); x <= Math.round(to); x++) for (let y = h - 1; y >= 0; y--) if (solid(x, y)) { if (!best || y > best.y) best = { x, y }; break; } return best; };
+  const rear = lowest(x0, x0 + span), front = lowest(x1 - span, x1);
+  if (!rear || !front) return c;
+  const angle = Math.atan2(front.y - rear.y, front.x - rear.x);
+  if (Math.abs(angle) < 0.006 || Math.abs(angle) > 0.35) return c; // under a third of a degree: fine as is; over 20: not a ground line
+  const o = document.createElement('canvas'), pad = Math.ceil(Math.abs(Math.sin(angle)) * Math.max(w, h)) + 2;
+  o.width = w + pad * 2; o.height = h + pad * 2;
+  const ctx = o.getContext('2d');
+  ctx.translate(o.width / 2, o.height / 2); ctx.rotate(-angle); ctx.drawImage(c, -w / 2, -h / 2);
+  return o;
+}
+
+/**
  * Clean-up after the model. It tends to keep background that shows through gaps (grass between spokes,
  * wall under the engine) and to leave a haze at the edges. Sizeable patches close to the removed
  * backdrop's average colour are cleared, and near-transparent edge pixels are snapped clear or solid.
@@ -88,7 +112,7 @@ export async function cutOut(blob, onProgress = () => {}, { cleanup = 8, edge = 
   const run = async () => { try { return await removeBackground(src, { progress, model: 'isnet', proxyToWorker: true }); } catch { return removeBackground(src, { progress, model: 'isnet' }); } };
   const out = await Promise.race([run(), new Promise((_, rej) => setTimeout(() => rej(new Error('The cutout took too long. Try again, or try a smaller photo.')), 180000))]);
   const cut = toCanvas(await loadImage(out), 1280);
-  const done = toCanvas(trim(refine(small, cut, cleanup, edge)), 560);
+  const done = toCanvas(trim(level(refine(small, cut, cleanup, edge))), 560);
   if (done.width < 40 || done.height < 20) throw new Error('No motorcycle could be picked out of that photo.');
   let url = done.toDataURL('image/webp', 0.86);
   if (!url.startsWith('data:image/webp')) url = toCanvas(done, 440).toDataURL('image/png'); // Safari cannot write WebP
