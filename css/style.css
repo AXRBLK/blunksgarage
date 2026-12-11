@@ -575,6 +575,11 @@ body[data-view="grid"] #welcome { text-align: left; margin-top: 1rem; }
 .gridbike:hover, .gridbike:focus-visible, .gridbike.is-picked { transform: scale(1.85); z-index: 2; }
 #grid:has(.gridbike:hover) .gridbike:not(:hover), #grid.has-pick .gridbike:not(.is-picked) { opacity: 0.18; }
 @media (hover: none) { .gridbike:hover, .gridbike:focus-visible { transform: none; } .gridbike.is-picked { transform: scale(1.5); } }
+.tip__more { display: block; width: 18px; height: 7px; margin: 0.45em auto 0; fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; opacity: 0.55; }
+/* phones, grid: the bike that is open has a line under it */
+@media (max-width: 620px) {
+  .gridbike.is-on::after { content: ''; position: absolute; left: 12%; right: 12%; bottom: -8px; height: 2px; border-radius: 1px; background: var(--poster-ink, #1d1d2b); }
+}
 body[data-view="grid"] .rowchev { display: none !important; }
 body[data-view="grid"] #rowload { left: 50%; bottom: 50%; transform: translateX(-50%); color: var(--ink, #1d1d2b); text-shadow: none; }
 .is-editing #grid { display: none; }

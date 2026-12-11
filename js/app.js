@@ -1,7 +1,7 @@
-import { API_URL } from './config.js?v=202612111449';
+import { API_URL } from './config.js?v=202612111609';
 // Bumped with each change to the editor or cutout code, so browsers fetch the new files instead of a cached copy.
-export const BUILD = '202612111449';
-import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js?v=202612111449';
+export const BUILD = '202612111609';
+import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js?v=202612111609';
 
 const $ = (s, el = document) => el.querySelector(s);
 const CACHE_KEY = 'blunksgarage-site-v2';
@@ -566,6 +566,7 @@ document.addEventListener('click', e => {
     const picked = $('.gridbike.is-picked');
     if (t && t.classList.contains('gridbike') && t !== picked) {
       picked?.classList.remove('is-picked'); t.classList.add('is-picked'); $('#grid').classList.add('has-pick'); setTip(t);
+      $('#tip').insertAdjacentHTML('beforeend', '<svg class="tip__more" viewBox="0 0 20 8" aria-hidden="true"><polyline points="1,1 10,7 19,1"/></svg>'); // tap again: more below
       return;
     }
     if (picked && t !== picked) { picked.classList.remove('is-picked'); $('#grid').classList.remove('has-pick'); setTip(null); if (!t) return; }
