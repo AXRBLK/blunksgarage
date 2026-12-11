@@ -445,9 +445,12 @@ select.ed { width: auto; min-width: 8em; }
 .sorter select.ed { width: auto; font-size: 14px; }
 
 /* circle logos: the ring turns and nothing else moves until the logo is clicked, which sends the bike on its lap */
-.logo--badge .bike__body, .logo--badge .bike__front, .logo--ridge .bike__body, .logo--ridge .bike__front { animation: none; }
-.logo--badge.is-arriving .bike, .logo--ridge.is-arriving .bike,
-.logo--badge.is-arriving .logo__ring text, .logo--ridge.is-arriving .logo__ring text { animation: none; }
+/* mark and stacked likewise: no ride-in and no idle rumble; a click still sends the bike round */
+.logo--badge .bike__body, .logo--badge .bike__front, .logo--ridge .bike__body, .logo--ridge .bike__front,
+.logo--mark .bike__body, .logo--mark .bike__front, .logo--stacked .bike__body, .logo--stacked .bike__front { animation: none; }
+.logo--badge.is-arriving .bike, .logo--ridge.is-arriving .bike, .logo--mark.is-arriving .bike, .logo--stacked.is-arriving .bike,
+.logo--badge.is-arriving .logo__ring text, .logo--ridge.is-arriving .logo__ring text,
+.logo--mark.is-arriving .logo__words, .logo--stacked.is-arriving .logo__words, .logo--mark.is-arriving .pop, .logo--stacked.is-arriving .pop { animation: none; }
 
 .cutbox__bright { margin-top: 6px; }
 .cutbox__bright:first-of-type { margin-top: 10px; }
