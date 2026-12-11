@@ -312,13 +312,23 @@ document.addEventListener('click', e => {
   showPhoto(+b.dataset.i);
   $('.lb__close', lb).focus();
 });
+/** The yellow banner shown from the third click until the editor (or its passcode box) is on screen. */
+export function loading(on, msg = 'Opening the editor') {
+  $('#adminload')?.remove();
+  if (on) document.body.insertAdjacentHTML('beforeend', `<div id="adminload" role="status"><span>${esc(msg)}</span></div>`);
+}
+function openEditor() {
+  loading(true);
+  import('./admin.js').then(m => m.open()).catch(() => loading(false));
+}
+
 /** The About photos do not open the viewer. Three quick clicks on the map open the editor. */
 let secret = { n: 0, timer: 0 };
 document.addEventListener('click', e => {
   if (state.editing || !e.target.closest('[data-secret]')) return;
   secret.n++;
   clearTimeout(secret.timer);
-  if (secret.n >= 3) { secret.n = 0; import('./admin.js').then(m => m.open()); return; }
+  if (secret.n >= 3) { secret.n = 0; openEditor(); return; }
   secret.timer = setTimeout(() => { secret.n = 0; }, 600);
 });
 const closeLb = () => { lb.hidden = true; document.body.classList.remove('is-locked'); };
@@ -379,4 +389,4 @@ async function start() {
 }
 start();
 // a second way into the editor, in case the map photo is ever removed
-if (location.hash === '#edit') import('./admin.js').then(m => m.open());
+if (location.hash === '#edit') openEditor();

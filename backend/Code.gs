@@ -3,7 +3,8 @@
  *
  * GET  = read-only: the Config and Bikes tabs plus the image files found in Drive.
  *        No sign-in for visitors.
- * POST = the editor (triple-click the map on the site), including press link look-ups. Every POST must carry the
+ * POST = the editor (triple-click the map on the site), including press link look-ups
+ *        and imports from the seller's own Bring a Trailer listings. Every POST must carry the
  *        passcode stored in Project Settings > Script properties > ADMIN_PASSCODE.
  *
  * Master copy lives in the repo at backend/Code.gs. Paste it into the Apps
@@ -115,6 +116,8 @@ function doPost(e) {
       else if (req.action === 'deleteImage') out = deleteImage_(req);
       else if (req.action === 'preview') out = preview_(req);
       else if (req.action === 'imageData') out = imageData_(req);
+      else if (req.action === 'importListing') out = importListing_(req);
+      else if (req.action === 'importPhotos') out = importPhotos_(req);
       else throw new Error('Unknown action');
     } finally { lock.releaseLock(); }
   } catch (err) {
@@ -285,6 +288,122 @@ function decode_(s) {
   return String(s).replace(/&#(\d+);/g, function (m, n) { return String.fromCharCode(+n); })
     .replace(/&#x([0-9a-f]+);/gi, function (m, n) { return String.fromCharCode(parseInt(n, 16)); })
     .replace(/&([a-z]+);/gi, function (m, n) { return named[n.toLowerCase()] || m; });
+}
+
+/* ---------- Bring a Trailer import ---------- */
+
+var BAT_HOST = /^https:\/\/(www\.)?bringatrailer\.com\//i;
+var TWO_WORD_MAKES = /^(Moto Guzzi|Royal Enfield|MV Agusta|Alfa Romeo|Aston Martin|Land Rover|Austin Healey|De Tomaso|AM General)\b/i;
+
+/**
+ * Reads one of the seller's own Bring a Trailer listings and returns what the editor needs to start a bike:
+ * name parts from the headline, the write-up as plain paragraphs, a press entry, and photo addresses
+ * (the featured photo and the ones set into the write-up first, then the gallery). Nothing is saved here.
+ */
+function importListing_(req) {
+  var url = String(req.url || '').trim().split('#')[0];
+  if (!BAT_HOST.test(url) || url.indexOf('/listing/') < 0) throw new Error('Paste a Bring a Trailer listing link (bringatrailer.com/listing/...).');
+  var res = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true, headers: { 'User-Agent': 'Mozilla/5.0 (compatible; BlunksGarageImport/1.0)' } });
+  if (res.getResponseCode() !== 200) throw new Error('Bring a Trailer answered ' + res.getResponseCode() + ' for that link.');
+  var html = res.getContentText();
+  var meta = function (name) {
+    var n = name.replace(/[.:]/g, '\\$&');
+    var m = html.match(new RegExp('<meta[^>]+(?:property|name)=["\']' + n + '["\'][^>]*content=["\']([^"\']*)["\']', 'i'))
+      || html.match(new RegExp('<meta[^>]+content=["\']([^"\']*)["\'][^>]*(?:property|name)=["\']' + n + '["\']', 'i'));
+    return m ? decode_(m[1]) : '';
+  };
+  var pageTitle = decode_((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || ['', ''])[1]);
+  var headline = (meta('og:title') || pageTitle.split(' for sale on ')[0]).replace(/\s+/g, ' ').trim();
+  var plain = headline.replace(/^No Reserve:\s*/i, '');
+
+  // "R100GS-Style 2000 BMW R1150GS" = nickname hint, year, make, model
+  var out = { ok: true, url: url, headline: headline, name: plain, year: '', brand: '', model: '', description: '', images: [] };
+  var y = plain.match(/^(.*?)\b((?:19|20)\d{2})\s+(.+)$/);
+  if (y) {
+    var rest = y[3].trim(), two = rest.match(TWO_WORD_MAKES);
+    out.year = y[2];
+    out.brand = two ? two[0] : rest.split(' ')[0];
+    out.model = rest.slice(out.brand.length).trim();
+    out.name = y[1].trim().replace(/[-\s]+$/, '') || out.model || plain;
+  }
+
+  // sold or listed date: the page title carries "sold for $8,900 on March 9, 2026"
+  var date = '';
+  var d = pageTitle.match(/\bon\s+([A-Z][a-z]+ \d{1,2}, \d{4})/);
+  if (d) { var dt = new Date(d[1] + ' 12:00:00 UTC'); if (!isNaN(dt)) date = Utilities.formatDate(dt, 'UTC', 'yyyy-MM-dd'); }
+  if (!date) date = (meta('article:published_time').match(/\d{4}-\d{2}-\d{2}/) || [''])[0];
+  var icon = 'https://www.google.com/s2/favicons?sz=64&domain=bringatrailer.com';
+  var links = html.match(/<link\b[^>]*>/gi) || [];
+  for (var k = 0; k < links.length; k++) {
+    if (!/rel=["'][^"']*\bicon\b[^"']*["']/i.test(links[k])) continue;
+    var h = links[k].match(/href=["']([^"']+)["']/i);
+    if (h && /^https?:\/\//i.test(h[1])) { icon = decode_(h[1]); break; }
+  }
+  out.press = { title: headline, url: url, date: date, icon: icon };
+
+  // the write-up: the first "post-excerpt" block, paragraphs with text only
+  var block = divAt_(html, html.search(/<div[^>]+class=["'][^"']*\bpost-excerpt\b/i));
+  var paras = (block.match(/<p\b[^>]*>[\s\S]*?<\/p>/gi) || []).map(function (p) {
+    return decode_(p.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
+  }).filter(function (t) { return t.length > 1; });
+  out.description = paras.map(function (t) { return '<p>' + t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</p>'; }).join('');
+
+  // photos: featured, then those set into the write-up, then the gallery; the same shot is not taken twice
+  var seen = {}, shots = {};
+  var add = function (u) {
+    u = decode_(String(u || '')).split('?')[0];
+    if (!BAT_HOST.test(u) || !/\/wp-content\/uploads\/.+\.(jpe?g|png|webp)$/i.test(u) || seen[u]) return;
+    var shot = (u.match(/img[_-]?(\d{3,})/i) || [])[1]; // camera number, shared by the cropped and the gallery copy
+    if (shot && shots[shot]) return;
+    seen[u] = true; if (shot) shots[shot] = true;
+    out.images.push(u);
+  };
+  add(meta('og:image'));
+  (block.match(/<img\b[^>]*>/gi) || []).forEach(function (tag) {
+    var m = tag.match(/\bdata-src=["']([^"']+)["']/i) || tag.match(/\bsrc=["']([^"']+)["']/i);
+    if (m) add(m[1]);
+  });
+  var gal = html.match(/data-gallery-items=(["'])([\s\S]*?)\1/i);
+  if (gal) {
+    try { JSON.parse(decode_(gal[2])).forEach(function (it) { add((it.large || it.full || it.small || {}).url); }); } catch (err) { /* gallery not readable: keep the rest */ }
+  }
+  out.photoCount = out.images.length;
+  out.images = out.images.slice(0, Math.min(Math.max(parseInt(req.max, 10) || 12, 1), 24));
+  return out;
+}
+
+/** The whole <div>...</div> that starts at index i (nested divs included), or '' if there is none. */
+function divAt_(html, i) {
+  if (i < 0) return '';
+  var re = /<(\/?)div\b[^>]*>/gi, depth = 0, m;
+  re.lastIndex = i;
+  while ((m = re.exec(html))) {
+    depth += m[1] ? -1 : 1;
+    if (depth === 0) return html.slice(i, re.lastIndex);
+  }
+  return html.slice(i, i + 60000);
+}
+
+/** Copies a few listing photos (Bring a Trailer addresses only) into the bike's Drive folder, in the order given. */
+function importPhotos_(req) {
+  var slug = String(req.slug || '').toLowerCase().replace(/[^a-z0-9-]/g, '');
+  var urls = (req.urls || []).filter(function (u) { return BAT_HOST.test(u) && /\/wp-content\/uploads\//.test(u); }).slice(0, 6);
+  if (!slug || slug === 'site' || !urls.length) throw new Error('Nothing to import.');
+  var folders = imageFolders_();
+  var folder = folders[slug] || DriveApp.getFolderById(IMAGES_FOLDER_ID).createFolder(slug);
+  var max = 0, it = folder.getFiles();
+  while (it.hasNext()) { var m = it.next().getName().match(/-(\d+)\.[a-z0-9]+$/i); if (m) max = Math.max(max, parseInt(m[1], 10)); }
+  var answers = UrlFetchApp.fetchAll(urls.map(function (u) { return { url: u, muteHttpExceptions: true, followRedirects: true }; }));
+  var images = [], failed = 0;
+  answers.forEach(function (res) {
+    var blob = res.getResponseCode() === 200 ? res.getBlob() : null, type = blob ? String(blob.getContentType()) : '';
+    var ext = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' }[type];
+    if (!ext || blob.getBytes().length > 15 * 1024 * 1024) { failed++; return; }
+    var name = slug + '-' + ('0' + (++max)).slice(-2) + ext;
+    images.push({ id: folder.createFile(blob.setName(name)).getId(), name: name, v: Date.now() });
+  });
+  clearCache();
+  return { ok: true, images: images, failed: failed };
 }
 
 /** Moves a photo to the Drive trash (recoverable for 30 days). Only files inside the images folder. */

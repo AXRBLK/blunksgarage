@@ -17,6 +17,7 @@ Click the map in the About section three times in a row (or add `#edit` to the a
 - Photos: "+ Add photos" uploads straight to the bike's Drive folder (large files are shrunk to 2400 px first). The x moves a photo to the Drive trash. Arrows change the order.
 - Header ride: the scissors button on a photo cuts its background away in the browser and stores the result as that bike's cutout (`_cutout.png` in its Drive folder). "Cut out a new photo" does the same from a fresh file without adding it to the gallery. Flip turns a bike that points backwards. The first cutout downloads the tool, which takes a minute or two.
 - Site settings has "Replace the header photo".
+- Import listing: paste one of the garage's own Bring a Trailer listing links at the top of the editor. It starts a bike with the year, brand and model from the headline, the write-up as the description, the listing under Press, and the first 12 photos copied into Drive (the featured and in-text photos first, then the gallery). The bike stays unsaved until **Save and close**.
 - Bikes can be added, moved up and down, hidden, or deleted. Deleting removes the row; the photo folder stays in Drive.
 - "Site settings" holds the title, welcome text, Instagram link, clock, logo view and engine model list.
 

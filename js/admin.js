@@ -1,7 +1,7 @@
 // The editor. Loaded only after three clicks on the map (or #edit in the address).
 // Works on a draft copy of the site; nothing reaches the sheet until Save.
 import { LOGO_VIEWS } from './logo.js';
-import { state, render, API_URL, esc, list, same, cleanHtml, rich, links, colors, engineOf, imgUrl, useSite, press, pressText, pressGuess } from './app.js';
+import { state, render, loading, API_URL, esc, list, same, cleanHtml, rich, links, colors, engineOf, imgUrl, useSite, press, pressText, pressGuess } from './app.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -29,10 +29,11 @@ async function api(action, body = {}) {
 /* ---------- opening and closing ---------- */
 
 export async function open() {
-  if (state.editing || $('#gate')) return;
-  if (!API_URL) { alertBar('The editor needs the Apps Script URL in js/config.js.'); return; }
+  if (state.editing || $('#gate')) { loading(false); return; }
+  if (!API_URL) { loading(false); alertBar('The editor needs the Apps Script URL in js/config.js.'); return; }
   try { passcode = sessionStorage.getItem(PASS_KEY) || ''; } catch { passcode = ''; }
   if (passcode) { try { return begin((await api('login')).site); } catch { passcode = ''; } }
+  loading(false);
   const gate = document.createElement('form');
   gate.id = 'gate';
   gate.innerHTML = `<div class="gate__box"><h2>Edit Blunk's Garage</h2><label for="gate-pass">Passcode</label>
@@ -47,12 +48,14 @@ export async function open() {
     const btn = $('.is-main', gate);
     passcode = $('input', gate).value;
     btn.disabled = true; btn.textContent = 'Checking…';
+    loading(true);
     try {
       const { site } = await api('login');
       try { sessionStorage.setItem(PASS_KEY, passcode); } catch { /* fine without */ }
       gate.remove();
       begin(site);
     } catch (err) {
+      loading(false);
       $('.gate__msg', gate).textContent = err.message === 'Failed to fetch' ? 'Could not reach the sheet. Check the connection and try again.' : err.message;
       btn.disabled = false; btn.textContent = 'Open editor';
     }
@@ -60,6 +63,7 @@ export async function open() {
 }
 
 function begin(site) {
+  loading(false);
   draft = clone(site);
   dirty = false;
   state.site = site;
@@ -158,7 +162,8 @@ function paint() {
   const cfg = draft.config;
   const allTags = [...new Set(draft.bikes.flatMap(b => list(b.tags)))];
   $('#bikes').innerHTML = `<datalist id="all-tags">${allTags.map(t => `<option value="${esc(t)}">`).join('')}</datalist><datalist id="all-brands">${[...new Set(draft.bikes.map(b => b.brand).filter(Boolean))].map(t => `<option value="${esc(t)}">`).join('')}</datalist>
-    <form class="addbike"><input class="ed" name="name" placeholder="Name of the new bike" aria-label="Name of the new bike" required><button type="submit">+ Add bike</button></form>
+    <div class="adders"><form class="addbike"><input class="ed" name="name" placeholder="Name of the new bike" aria-label="Name of the new bike" required><button type="submit">+ Add bike</button></form>
+      <form class="importbike"><input class="ed" name="url" type="url" placeholder="Or paste one of your Bring a Trailer listing links" aria-label="Bring a Trailer listing link" data-bat required><button type="submit">Import listing</button></form></div>
     ${draft.bikes.map(bikeRow).join('')}`;
 
   const about = $('#about');
@@ -325,6 +330,7 @@ document.addEventListener('paste', e => {
   const t = e.target;
   // a link pasted into a press row is looked up straight away, once the paste has landed in the field
   if ('pressAdd' in (t.dataset || {})) { setTimeout(() => addPress(t)); return; }
+  if ('bat' in (t.dataset || {})) { setTimeout(() => importListing(t)); return; } // a pasted listing link starts the import by itself
   if (t.dataset?.press === 'url') { const b = bikeOf(t), k = +t.closest('[data-k]').dataset.k; setTimeout(() => lookUp(b, k)); return; }
   if (!richOf(t)) return;
   e.preventDefault();
@@ -332,6 +338,7 @@ document.addEventListener('paste', e => {
 });
 
 document.addEventListener('submit', e => {
+  if (state.editing && e.target.classList.contains('importbike')) { e.preventDefault(); importListing(e.target.url); return; }
   if (!state.editing || !e.target.classList.contains('addbike')) return;
   e.preventDefault();
   const name = e.target.name.value.trim();
@@ -433,6 +440,40 @@ async function lookUp(b, k) {
     }
   } catch (err) { note = `Could not look the link up (${err.message}). The label and date can be typed in.`; }
   busy = ''; touch(); render(); status(note);
+}
+
+/* ---------- Bring a Trailer import ---------- */
+
+/** Starts a bike from one of the seller's own listings: name parts, write-up, a press entry and the first 12 photos. */
+async function importListing(box) {
+  const url = box.value.trim();
+  if (!url || busy) return;
+  busy = 'Reading the listing\u2026'; status();
+  try {
+    const d = await api('importListing', { url, max: 12 });
+    if (draft.bikes.some(b => press(b.press).some(i => i.url === d.url))) throw new Error('That listing is already on a bike here.');
+    let base = slugify([d.year, d.brand, d.model].filter(Boolean).join(' ') || d.name), slug = base, n = 2;
+    while (draft.bikes.some(b => b.slug === slug)) slug = `${base}-${n++}`;
+    // pick the engine model from the list when the listing's model matches one, ignoring spaces: "R1150GS" = "R1150 GS"
+    const flat = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
+    const engine = list(draft.config.engine_types).find(t => flat(t) === flat(d.model)) || '';
+    const bike = { slug, name: d.name, cutout: null, cutout_flip: '', year: d.year, brand: d.brand, model: d.model, engine, built: '', weight: '', colors: '',
+      press: pressText([d.press]), shows: '', tags: '', description: d.description, visible: true, images: [] };
+    draft.bikes.unshift(bike);
+    box.value = '';
+    touch(); render();
+    let failed = 0;
+    for (let i = 0; i < d.images.length; i += 4) {
+      busy = `Copying photos ${i + 1}\u2013${Math.min(i + 4, d.images.length)} of ${d.images.length} to Drive\u2026`; status();
+      const r = await api('importPhotos', { slug, urls: d.images.slice(i, i + 4) });
+      bike.images.push(...r.images);
+      failed += r.failed || 0;
+      render();
+    }
+    busy = ''; render();
+    $(`[data-slug="${slug}"]`)?.scrollIntoView({ block: 'start' });
+    status(`Imported with ${bike.images.length} photo${bike.images.length === 1 ? '' : 's'}${failed ? ` (${failed} could not be copied)` : ''}. Check the details, then Save and close.`);
+  } catch (err) { busy = ''; render(); status(`Import stopped: ${err.message}`); }
 }
 
 /* ---------- saving and photos ---------- */
