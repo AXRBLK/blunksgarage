@@ -1,6 +1,6 @@
 import { API_URL } from './config.js';
 // Bumped with each change to the editor or cutout code, so browsers fetch the new files instead of a cached copy.
-export const BUILD = '20261211e';
+export const BUILD = '20261211f';
 import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -282,7 +282,7 @@ function parade() {
       if (parade.target != null) { // a chevron press: ease toward the spot
         const d = parade.target - parade.x;
         if (Math.abs(d) < 0.5) { parade.x = parade.target; parade.target = null; } else parade.x += d * Math.min(1, dt / 120);
-      } else if (!still && t >= (parade.held || 0)) parade.x += dt * speed / 1000; // one steady pace, to the right
+      } else if (!still && !parade.over && t >= (parade.held || 0)) parade.x += dt * speed / 1000; // one steady pace, to the right
       const before = parade.x; fit();
       if (parade.target != null) parade.target += parade.x - before;
       track.style.transform = `translate3d(${parade.x}px,0,0)`;
@@ -318,8 +318,11 @@ function setTip(b) {
 document.addEventListener('pointerover', e => {
   if (e.pointerType !== 'mouse') return;
   const b = e.target.closest?.('.parade__bike, .gridbike') || null;
+  parade.over = !!b && b.classList.contains('parade__bike'); // the row waits only while the pointer is on a bike, and rolls on the moment it leaves
   if (b !== tipFor) setTip(b);
 });
+document.addEventListener('pointerleave', () => { parade.over = false; });
+addEventListener('blur', () => { parade.over = false; });
 // Phones and tablets have no hover: the label shows over whichever bike is passing the middle of the screen.
 const noHover = matchMedia('(hover: none)');
 function centerTip(box) {
