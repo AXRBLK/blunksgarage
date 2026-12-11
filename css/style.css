@@ -485,3 +485,16 @@ body[data-buttons="enamel"] .pill { background: #2c4fa8; color: var(--poster-fac
 body[data-buttons="enamel"] .pill__label { opacity: 0.9; }
 body[data-buttons="enamel"] a.pill:hover { box-shadow: inset 0 0 0 3px #2c4fa8, inset 0 0 0 5px var(--poster-face), -3px 3px 0 #111; }
 body[data-buttons="enamel"] a.pill:active { box-shadow: inset 0 0 0 3px #2c4fa8, inset 0 0 0 5px var(--poster-face); }
+
+/* ---------- hover label in the same block as the corner buttons, following button_style ---------- */
+#tip { background: var(--poster-face); color: var(--poster-ink); text-shadow: none; border-radius: 3px; padding: 0.6em 1em 0.55em;
+  box-shadow: -1px 1px 0 var(--poster-side), -2px 2px 0 var(--poster-side), -3px 3px 0 var(--poster-side), -4px 4px 0 var(--poster-side), -5px 5px 0 var(--poster-side), -6px 6px 0 var(--poster-deep); transform: translate(-50%, calc(-100% - 14px)); }
+#tip::before { display: none; }
+#tip i { font: 700 1.2rem/1.1 var(--mark); font-style: normal; letter-spacing: 0.08em; text-transform: uppercase; }
+#tip span { margin-top: 0.4em; font: 600 0.72rem/1.1 var(--mark); letter-spacing: 0.14em; text-transform: uppercase; }
+#tip small { margin-top: 0.3em; font: 600 0.62rem/1.1 var(--mark); letter-spacing: 0.18em; opacity: 0.7; }
+body[data-buttons="night"] #tip { background: var(--poster-ink); color: var(--poster-face); box-shadow: -1px 1px 0 #3a3d47, -2px 2px 0 #3a3d47, -3px 3px 0 #3a3d47, -4px 4px 0 #3a3d47, -5px 5px 0 #26282e; }
+body[data-buttons="night"] #tip i { text-shadow: -1px 1px 0 var(--poster-side), -2px 2px 0 var(--poster-deep); }
+body[data-buttons="night"] #tip span { color: #9fb4ee; }
+body[data-buttons="enamel"] #tip { background: #2c4fa8; color: var(--poster-face); border-radius: 8px;
+  box-shadow: inset 0 0 0 3px #2c4fa8, inset 0 0 0 5px var(--poster-face), -6px 6px 0 #111; padding: 0.75em 1.15em 0.7em; }
