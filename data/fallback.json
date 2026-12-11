@@ -1,0 +1,114 @@
+{
+ "updated": "2026-12-10",
+ "config": {
+  "site_title": "Blunk's Garage",
+  "location": "Woodacre, California",
+  "welcome_text": "Welcome to the archive of Blunk's Garage",
+  "filter_label": "Show",
+  "tags_label": "Category",
+  "instagram_url": "https://www.instagram.com/blunksgarage",
+  "instagram_label": "Instagram",
+  "clock_label": "Time at the garage:",
+  "timezone": "America/Los_Angeles",
+  "logo_view": "stacked",
+  "about_title": "About",
+  "about_text": "J. Blunk's interest in motorcycles started with motocross in the late 1960s, and has since taken him as far as [Prudhoe Bay, Alaska](https://en.wikipedia.org/wiki/Prudhoe_Bay,_Alaska). After retiring from 30 years at a German car company, he set up the garage, named after his grandfather's Blunk's Garage in Oxford, Kansas, which was in business in 1929.",
+  "footer_text": ""
+ },
+ "bikes": [
+  {
+   "order": "1",
+   "slug": "beast",
+   "name": "Beast",
+   "model": "1988 BMW R100GS",
+   "family": "R100",
+   "built": "2021",
+   "weight": "365lbs",
+   "press": "Bikebound | https://www.bikebound.com/2021/11/30/beast/",
+   "shows": "",
+   "tags": "Tag-1, Tag-2, Tag-3",
+   "description": "So I began modifying my bikes to get lighter (read easier to pick up) and stiffer so they handle better on the NorCal twisty asphalt. This is the 3rd GS bike I’ve modified, and (I think) the best yet. With the help of Manuel Schaud at [SWT Motorsports](https://www.swt-sports.de/) in Germany, and lots of online research, I think I’ve found the best combination of old airhead reliability, modern electrics, and suspension.\n\nThe bike started as a stock ‘93 that I bought from a “grower” in Ukiah, CA. I reinforced the frame in the fashion of HPN racers of yore, had some billet triples made, replaced the front suspension with modern USD WP 48/60 forks, and modified the frame to accept an R1100GS center shock swing arm. The bike weighs about 375 lbs dry now and gives the rider a lot of feedback when going fast on the twisty asphalt.\n\nIt has [Woody’s Wheels](https://woodyswheelworks.com/) big SS spoke wheels, Cyclops Rally light, EME 450-watt brushless alternator, a Shorai LI battery, and a Siebenrock GS electronic speedo by Acewell.",
+   "images": []
+  },
+  {
+   "order": "2",
+   "slug": "silver-wasp",
+   "name": "Silver Wasp",
+   "model": "BMW R100",
+   "family": "R100",
+   "built": "2020",
+   "weight": "365lbs",
+   "press": "Bikebound | https://www.bikebound.com/2020/02/25/silver-wasp/",
+   "shows": "2020 1Moto Show (Portland, OR)",
+   "tags": "Tag-2, Tag-4, Tag-6",
+   "description": "",
+   "images": []
+  },
+  {
+   "order": "3",
+   "slug": "bride-of-franky",
+   "name": "Bride of Franky",
+   "model": "1988 BMW R100GS",
+   "family": "R100",
+   "built": "2019",
+   "weight": "365lbs",
+   "press": "",
+   "shows": "",
+   "tags": "Tag-4, Tag-5, Tag-6",
+   "description": "",
+   "images": []
+  },
+  {
+   "order": "4",
+   "slug": "franky",
+   "name": "Franky",
+   "model": "1988 BMW R100GS",
+   "family": "R100",
+   "built": "2019",
+   "weight": "365lbs",
+   "press": "Bikebound | https://www.bikebound.com/2019/03/11/bmw-r100gs-restomod/",
+   "shows": "",
+   "tags": "Tag-1, Tag-2, Tag-3",
+   "description": "",
+   "images": []
+  },
+  {
+   "order": "5",
+   "slug": "norma",
+   "name": "Norma",
+   "model": "1983 BMW R80RT",
+   "family": "R80",
+   "built": "2020",
+   "weight": "365lbs",
+   "press": "Bikebound | https://www.bikebound.com/2020/12/11/bmw-r80rt-scrambler/",
+   "shows": "2020 1Moto Show (Portland, OR)",
+   "tags": "Tag-3, Tag-4, Tag-22",
+   "description": "",
+   "images": []
+  },
+  {
+   "order": "6",
+   "slug": "valhalla",
+   "name": "Valhalla",
+   "model": "1986 BMW R65",
+   "family": "R65",
+   "built": "2019",
+   "weight": "?",
+   "press": "Bikebound | https://www.bikebound.com/2019/04/11/bmw-r65-valhalla/",
+   "shows": "",
+   "tags": "Tag-1, Tag-3, Tag-5",
+   "description": "",
+   "images": []
+  }
+ ],
+ "site": [
+  {
+   "src": "assets/about-01-map.png",
+   "name": "about-01-map.png"
+  },
+  {
+   "src": "assets/about-02-garage-1929.png",
+   "name": "about-02-garage-1929.png"
+  }
+ ]
+}
