@@ -1,4 +1,6 @@
 import { API_URL } from './config.js';
+// Bumped with each change to the editor or cutout code, so browsers fetch the new files instead of a cached copy.
+export const BUILD = '20261210m';
 import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -166,8 +168,10 @@ export function render() {
 
 /** Cutout pictures by Drive file id, as data: addresses fetched from the API (Drive's image links lose the transparency). */
 export const cutData = {};
-/** A cutout's brightness setting (percent in the sheet, 100 = untouched) as a CSS number, kept within 0.4 to 2. */
-export const cutBright = b => { const n = parseFloat(b.cutout_brightness); return Math.min(2, Math.max(0.4, (n > 0 ? n : 100) / 100)); };
+/** One of a cutout's look settings (brightness, contrast, saturation; percent in the sheet, 100 = untouched) as a CSS number. */
+export const cutAdj = (b, what) => { const n = parseFloat(b['cutout_' + what]); return Math.min(2, Math.max(0.4, (n > 0 ? n : 100) / 100)); };
+/** The inline style that carries a cutout's look and size to the stylesheet. */
+export const cutStyle = b => `--b:${cutAdj(b, 'brightness')};--c:${cutAdj(b, 'contrast')};--t:${cutAdj(b, 'saturation')};--s:${cutSize(b)}`;
 /** A cutout's own size in the row (percent in the sheet, 100 = untouched) as a CSS number, kept within 0.6 to 1.35. */
 export const cutSize = b => { const n = parseFloat(b.cutout_size); return Math.min(1.35, Math.max(0.6, (n > 0 ? n : 100) / 100)); };
 export const cutSrc = b => (b.cutout && (cutData[b.cutout.id] || '')) || '';
@@ -204,13 +208,13 @@ function parade() {
   // row_bike_size in Config: 100 is the normal height, 150 half as tall again; kept between 40 and 250
   const size = Math.min(250, Math.max(40, parseFloat(state.site.config.row_bike_size) || 100));
   box.style.setProperty('--size', size / 100);
-  const key = riders.map(b => `${b.slug}:${cutSrc(b) ? b.cutout.id + (b.cutout.v || '') : ''}:${b.cutout_flip || ''}:${b.cutout_brightness || ''}:${b.cutout_size || ''}:${b.name}`).join('|') + '@' + state.open + '@' + Math.round(innerWidth / 100) + '@' + size;
+  const key = riders.map(b => `${b.slug}:${cutSrc(b) ? b.cutout.id + (b.cutout.v || '') : ''}:${b.cutout_flip || ''}:${cutStyle(b)}:${b.name}`).join('|') + '@' + state.open + '@' + Math.round(innerWidth / 100) + '@' + size;
   if (key === paradeKey) return;
   const keep = parade.rolling ? box.scrollLeft : null; // a row already on screen keeps its place; a first row starts off the left edge
   paradeKey = key;
   cancelAnimationFrame(flow);
-  const set = copy => riders.map(b => `<button type="button" class="parade__bike${b.slug === state.open ? ' is-on' : ''}" data-open="${esc(b.slug)}" data-tip="${esc(b.name)}" data-line="${esc(modelLine(b))}" aria-label="${esc([b.name, modelLine(b)].filter(Boolean).join(', '))}"${copy ? ' tabindex="-1" aria-hidden="true"' : ` aria-expanded="${b.slug === state.open}"`}">
-      <img src="${esc(cutSrc(b))}" alt="" draggable="false" style="--b:${cutBright(b)};--s:${cutSize(b)}"${/^(yes|true|1)$/i.test(b.cutout_flip || '') ? ' class="is-flipped"' : ''}></button>`).join('');
+  const set = copy => riders.map(b => `<button type="button" class="parade__bike${b.slug === state.open ? ' is-on' : ''}" data-open="${esc(b.slug)}" data-tip="${esc(b.name)}" data-line="${esc(modelLine(b))}" data-built="${esc(b.built || '')}" aria-label="${esc([b.name, modelLine(b)].filter(Boolean).join(', '))}"${copy ? ' tabindex="-1" aria-hidden="true"' : ` aria-expanded="${b.slug === state.open}"`}">
+      <img src="${esc(cutSrc(b))}" alt="" draggable="false" style="${cutStyle(b)}"${/^(yes|true|1)$/i.test(b.cutout_flip || '') ? ' class="is-flipped"' : ''}></button>`).join('');
   box.hidden = !riders.length;
   box.innerHTML = set(false);
   if (!riders.length) { parade.rolling = false; return; }
@@ -249,7 +253,8 @@ function parade() {
   if (!imgs.length) lay(); else { let left = imgs.length; imgs.forEach(i => { i.onload = i.onerror = () => { if (!--left && key === paradeKey) lay(); }; }); }
 }
 
-// hovering a bike in the row shows its name in quotes over its year, make and model, in a label that stays over it as it rolls
+// hovering a bike in the row shows its name in quotes, its year, make and model, and the year it was built,
+// in a label that stays over it as it rolls
 let tipFor = null, tipLoop = 0;
 function placeTip() {
   const tip = $('#tip');
@@ -265,7 +270,7 @@ document.addEventListener('pointerover', e => {
   cancelAnimationFrame(tipLoop);
   tipFor = b || null;
   if (!b) { $('#tip').hidden = true; return; }
-  $('#tip').innerHTML = `<i>\u2018${esc(b.dataset.tip)}\u2019</i>${b.dataset.line ? `<span>${esc(b.dataset.line)}</span>` : ''}`;
+  $('#tip').innerHTML = `<i>\u2018${esc(b.dataset.tip)}\u2019</i>${b.dataset.line ? `<span>${esc(b.dataset.line)}</span>` : ''}${b.dataset.built ? `<small>Built in ${esc(b.dataset.built)}</small>` : ''}`;
   $('#tip').hidden = false;
   placeTip();
 });
@@ -401,7 +406,7 @@ export function loading(on, msg = 'Opening the editor') {
 }
 function openEditor() {
   loading(true);
-  import('./admin.js').then(m => m.open()).catch(() => loading(false));
+  import(`./admin.js?v=${BUILD}`).then(m => m.open()).catch(() => loading(false));
 }
 
 /** The About photos do not open the viewer. Three quick clicks on the map open the editor. */

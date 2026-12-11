@@ -1,7 +1,7 @@
 // The editor. Loaded only after three clicks on the map (or #edit in the address).
 // Works on a draft copy of the site; nothing reaches the sheet until Save.
 import { LOGO_VIEWS } from './logo.js';
-import { state, render, loading, API_URL, esc, list, same, cleanHtml, rich, links, colors, engineOf, imgUrl, useSite, press, pressText, pressGuess, cutData, cutSrc, cutBright, cutSize } from './app.js';
+import { state, render, loading, API_URL, esc, list, same, cleanHtml, rich, links, colors, engineOf, imgUrl, useSite, press, pressText, pressGuess, cutData, cutSrc, cutAdj, cutStyle, cutSize, BUILD } from './app.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -154,9 +154,9 @@ function bikeRow(b, i) {
     <div class="bike-row__photos">
       <div class="thumbs thumbs--edit">${photoTiles(b.images || [], b.slug)}</div>
       <div class="cutbox"><h3>Header ride</h3>
-        ${b.cutout ? `<div class="cutbox__stage"><div class="cutbox__img">${cutSrc(b) ? `<img src="${esc(cutSrc(b))}" alt="Cutout of ${esc(b.name)}" style="--b:${cutBright(b)};--s:${cutSize(b)}"${/^(yes|true|1)$/i.test(b.cutout_flip || '') ? ' class="is-flipped"' : ''}>` : '<span class="cutbox__wait">Loading the cutout\u2026</span>'}</div>
+        ${b.cutout ? `<div class="cutbox__stage"><div class="cutbox__img">${cutSrc(b) ? `<img src="${esc(cutSrc(b))}" alt="Cutout of ${esc(b.name)}" style="${cutStyle(b)}"${/^(yes|true|1)$/i.test(b.cutout_flip || '') ? ' class="is-flipped"' : ''}>` : '<span class="cutbox__wait">Loading the cutout\u2026</span>'}</div>
             <label class="cutbox__size" title="Size of this bike in the header row"><input type="range" min="60" max="135" step="5" value="${Math.round(cutSize(b) * 100)}" data-cut-size aria-label="Size of this bike in the header row"><output>${Math.round(cutSize(b) * 100)}%</output></label></div>
-          <label class="cutbox__bright">Brightness <input type="range" min="50" max="170" step="5" value="${Math.round(cutBright(b) * 100)}" data-cut-bright aria-label="Cutout brightness"><output>${Math.round(cutBright(b) * 100)}%</output></label>
+          ${[['brightness', 'Brightness'], ['contrast', 'Contrast'], ['saturation', 'Saturation']].map(([k, label]) => `<label class="cutbox__bright">${label} <input type="range" min="50" max="170" step="5" value="${Math.round(cutAdj(b, k) * 100)}" data-cut-adj="${k}" aria-label="Cutout ${k}"><output>${Math.round(cutAdj(b, k) * 100)}%</output></label>`).join('')}
           <p class="cutbox__note">It faces right in the header. If it is pointing backwards, flip it.</p>
           <div class="rowbtns"><button type="button" data-act="cut-flip">Flip</button>${twoStep('cut-del', 'Remove', 'Remove the cutout')}</div>`
         : '<p class="cutbox__note">No cutout yet. Press &#9986; on a side-on photo above, or use a new photo:</p>'}
@@ -301,10 +301,11 @@ document.addEventListener('input', e => {
     t.closest('.cutbox').querySelector('.cutbox__img img')?.style.setProperty('--s', cutSize(b));
     touch();
   }
-  else if ('cutBright' in t.dataset) { // live: the preview follows the slider, the header row follows on the next paint
-    const b = bikeOf(t); b.cutout_brightness = t.value === '100' ? '' : t.value;
+  else if (t.dataset.cutAdj) { // live: the preview follows the slider, the header row follows on the next paint
+    const b = bikeOf(t); b['cutout_' + t.dataset.cutAdj] = t.value === '100' ? '' : t.value;
     t.nextElementSibling.textContent = `${t.value}%`;
-    t.closest('.cutbox').querySelector('.cutbox__img img')?.style.setProperty('--b', cutBright(b));
+    const img = t.closest('.cutbox').querySelector('.cutbox__img img');
+    if (img) img.style.cssText = cutStyle(b);
     touch();
   }
   else if (t.dataset.press) { const b = bikeOf(t), items = press(b.press); items[+t.closest('[data-k]').dataset.k][t.dataset.press] = t.value.trim(); b.press = pressText(items); touch(); }
@@ -370,7 +371,7 @@ document.addEventListener('submit', e => {
   if (!name) return;
   let slug = slugify(name), n = 2;
   while (draft.bikes.some(b => b.slug === slug)) slug = `${slugify(name)}-${n++}`;
-  draft.bikes.unshift({ slug, name, added: new Date().toISOString(), cutout: null, cutout_flip: '', cutout_brightness: '', cutout_size: '', year: '', brand: '', model: '', engine: '', built: '', weight: '', colors: '', press: '', shows: '', tags: '', description: '', visible: true, images: [] });
+  draft.bikes.unshift({ slug, name, added: new Date().toISOString(), cutout: null, cutout_flip: '', cutout_brightness: '', cutout_contrast: '', cutout_saturation: '', cutout_size: '', year: '', brand: '', model: '', engine: '', built: '', weight: '', colors: '', press: '', shows: '', tags: '', description: '', visible: true, images: [] });
   touch(); render();
   $(`[data-slug="${slug}"]`)?.scrollIntoView({ block: 'center' });
 });
@@ -482,7 +483,7 @@ async function importListing(box) {
     // pick the engine model from the list when the listing's model matches one, ignoring spaces: "R1150GS" = "R1150 GS"
     const flat = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
     const engine = list(draft.config.engine_types).find(t => flat(t) === flat(d.model)) || '';
-    const bike = { slug, name: d.name, added: new Date().toISOString(), cutout: null, cutout_flip: '', cutout_brightness: '', cutout_size: '', cutout_brightness: '', cutout_size: '', year: d.year, brand: d.brand, model: d.model, engine, built: '', weight: '', colors: '',
+    const bike = { slug, name: d.name, added: new Date().toISOString(), cutout: null, cutout_flip: '', cutout_brightness: '', cutout_contrast: '', cutout_saturation: '', cutout_size: '', cutout_brightness: '', cutout_contrast: '', cutout_saturation: '', cutout_size: '', year: d.year, brand: d.brand, model: d.model, engine, built: '', weight: '', colors: '',
       press: pressText([d.press]), shows: '', tags: '', description: d.description, visible: true, images: [] };
     draft.bikes.unshift(bike);
     box.value = '';
@@ -570,7 +571,7 @@ async function cut(b, getBlob) {
   try {
     const blob = await getBlob();
     busy = 'Cutting away the background\u2026 the first time takes a minute or two'; status();
-    const { cutOut } = await import('./cutout.js');
+    const { cutOut } = await import(`./cutout.js?v=${BUILD}`);
     const num = (v, dflt) => (String(v ?? '').trim() !== '' && isFinite(v) ? +v : dflt); // settings as they stand in the editor, saved or not
     const pic = await cutOut(blob, p => { busy = `Downloading the cutout tool\u2026 ${Math.round(p * 100)}%`; status(); }, { cleanup: num(draft.config.cutout_cleanup, 8), edge: num(draft.config.cutout_edge, 40) });
     busy = 'Saving the cutout to Drive\u2026'; status();
