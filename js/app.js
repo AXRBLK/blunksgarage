@@ -1,6 +1,6 @@
 import { API_URL } from './config.js';
 // Bumped with each change to the editor or cutout code, so browsers fetch the new files instead of a cached copy.
-export const BUILD = '20261210p';
+export const BUILD = '20261210q';
 import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -175,17 +175,22 @@ export const cutStyle = b => `--b:${cutAdj(b, 'brightness')};--c:${cutAdj(b, 'co
 /** A cutout's own size in the row (percent in the sheet, 100 = untouched) as a CSS number, kept within 0.6 to 1.35. */
 export const cutSize = b => { const n = parseFloat(b.cutout_size); return Math.min(1.35, Math.max(0.6, (n > 0 ? n : 100) / 100)); };
 export const cutSrc = b => (b.cutout && (cutData[b.cutout.id] || '')) || '';
-let cutAsked = '';
+let cutAsked = '', cutBusy = false, liveDone = !API_URL; // liveDone: the sheet has answered, or there is no sheet to wait for
+/** "Building bikes..." at the left of the header, from page load until the first bike rides in. */
+const rowLoading = on => $('#rowload').classList.toggle('is-done', !on);
 async function loadCutouts() {
   const need = state.site.bikes.filter(b => b.cutout && b.cutout.id && !cutData[b.cutout.id]).map(b => b.cutout.id + ':' + (b.cutout.v || '')).join('|');
   if (!need || need === cutAsked || !API_URL) return;
   cutAsked = need;
+  cutBusy = true;
   try {
     const d = await getJson(API_URL + '?cutouts=1');
     Object.assign(cutData, d.cutouts || {});
     parade();
     if (state.editing && state.adminRender) state.adminRender();
   } catch (err) { console.warn('Cutouts unavailable.', err); }
+  cutBusy = false;
+  parade();
 }
 
 const yearOf = b => parseInt(b.built, 10) || parseInt(b.year, 10) || 0; // no year: sorts as oldest
@@ -211,6 +216,7 @@ function parade() {
   // row_speed in Config: how fast the row rolls, in pixels a second. 30 unless set; 0 stands still; at most 200
   const rs = parseFloat(state.site.config.row_speed), speed = Math.min(200, Math.max(0, isNaN(rs) ? 30 : rs));
   const key = riders.map(b => `${b.slug}:${cutSrc(b) ? b.cutout.id + (b.cutout.v || '') : ''}:${b.cutout_flip || ''}:${cutStyle(b)}:${b.name}`).join('|') + '@' + state.open + '@' + Math.round(innerWidth / 100) + '@' + size + '@' + speed;
+  if (!riders.length) rowLoading(cutBusy || !liveDone); // nothing to show: keep "Building bikes" up only while something is still on its way
   if (key === paradeKey) return;
   const keep = parade.rolling ? box.scrollLeft : null; // a row already on screen keeps its place; a first row starts off the left edge
   paradeKey = key;
@@ -219,7 +225,7 @@ function parade() {
       <img src="${esc(cutSrc(b))}" alt="" draggable="false" style="${cutStyle(b)}"${/^(yes|true|1)$/i.test(b.cutout_flip || '') ? ' class="is-flipped"' : ''}></button>`).join('');
   box.hidden = !riders.length;
   box.innerHTML = set(false);
-  if (!riders.length) { parade.rolling = false; return; }
+  if (!riders.length) { parade.rolling = false; rowLoading(cutBusy || !liveDone); return; }
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // The roll needs the row to repeat. Images size themselves by height, so one set's width is only known
   // once they have loaded: measure, then lay down enough copies to cover the header twice over.
@@ -227,7 +233,7 @@ function parade() {
     // width of one set, gap included. Not scrollWidth: a set narrower than the header would measure as the header.
     const btns = box.querySelectorAll('.parade__bike'), W = box.clientWidth;
     const one = btns[btns.length - 1].getBoundingClientRect().right - btns[0].getBoundingClientRect().left + parseFloat(getComputedStyle(btns[0]).marginLeft);
-    if (still || one < 40) return;
+    if (still || one < 40) { rowLoading(false); return; }
     const copies = Math.max(2, Math.ceil((W * 2) / one) + 1);
     // an empty stretch after the last copy is where the row starts, so the bikes ride in from the left edge
     box.innerHTML = set(false) + Array.from({ length: copies - 1 }, () => set(true)).join('') + `<span class="parade__lead" style="flex:none;width:${W}px"></span>`;
@@ -236,6 +242,7 @@ function parade() {
     let run = keep != null ? Infinity : 0; // how far the row has come since it first rode in
     box.scrollLeft = pos;
     parade.rolling = true;
+    rowLoading(false);
     if (!parade.bound) { parade.bound = true; ['pointerdown', 'wheel', 'touchstart', 'keydown', 'pointermove'].forEach(ev => box.addEventListener(ev, () => { parade.held = performance.now() + 2000; }, { passive: true })); }
     const step = t => {
       flow = requestAnimationFrame(step);
@@ -479,6 +486,8 @@ async function start() {
       }
     } catch (err) { console.warn('Live data unavailable, showing the saved copy.', err); }
   }
+  liveDone = true;
+  if (state.site && !state.editing) parade();
   if (!state.site) $('#bikes').innerHTML = '<p class="empty">The archive could not be loaded. Please try again in a moment.</p>';
 }
 start();
