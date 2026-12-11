@@ -148,9 +148,6 @@ function paint() {
   const cfg = draft.config;
   const allTags = [...new Set(draft.bikes.flatMap(b => list(b.tags)))];
   $('#bikes').innerHTML = `<datalist id="all-tags">${allTags.map(t => `<option value="${esc(t)}">`).join('')}</datalist>
-    <details class="settings"><summary>Site settings</summary><div class="settings__grid">${SETTINGS.map(([k, label, opts]) => `<label>${label}${opts
-      ? `<select class="ed" data-cfg="${k}">${opts.map(o => `<option${o === (cfg[k] || opts[0]) ? ' selected' : ''}>${o}</option>`).join('')}</select>`
-      : `<input class="ed" data-cfg="${k}" value="${esc(cfg[k])}">`}</label>`).join('')}</div></details>
     <form class="addbike"><input class="ed" name="name" placeholder="Name of the new bike" aria-label="Name of the new bike" required><button type="submit">+ Add bike</button></form>
     ${draft.bikes.map(bikeRow).join('')}`;
 
@@ -160,6 +157,10 @@ function paint() {
   about.innerHTML = `<header><input class="ed ed--label" data-cfg="about_title" value="${esc(cfg.about_title)}" placeholder="About heading" aria-label="About heading"></header>
     <div class="prose">${richBox('about_text', rich(cfg.about_text), 'About the garage…', false, 'data-cfgrich')}</div>
     <div class="thumbs thumbs--edit about__imgs" data-slug="site">${photoTiles((draft.site || []).filter(i => /^about/i.test(i.name)), 'site', false)}</div>`;
+  // site-wide settings sit below everything else
+  $('#footer').innerHTML = `<details class="settings"><summary>Site settings</summary><div class="settings__grid">${SETTINGS.map(([k, label, opts]) => `<label>${label}${opts
+      ? `<select class="ed" data-cfg="${k}">${opts.map(o => `<option${o === (cfg[k] || opts[0]) ? ' selected' : ''}>${o}</option>`).join('')}</select>`
+      : `<input class="ed" data-cfg="${k}" value="${esc(cfg[k])}">`}</label>`).join('')}</div></details>`;
   bar();
 }
 

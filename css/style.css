@@ -323,3 +323,6 @@ select.ed { width: auto; min-width: 8em; }
 .rte--inline [data-fmt="insertUnorderedList"] { display: none; }
 .ed--rich ul, .ed--rich ol { margin: 0; padding-left: 1.3em; }
 .ed--rich p + ul, .ed--rich ul + p { margin-top: 1.38em; }
+
+#footer .settings { margin: 0; }
+.is-editing #footer { padding-top: 10px; font: inherit; color: inherit; }
