@@ -506,9 +506,19 @@ body[data-buttons="enamel"] #tip { background: #2c4fa8; color: var(--poster-face
 #rowload { position: absolute; left: var(--pad); bottom: calc(var(--rowh) * 0.32); margin: 0; z-index: 1; pointer-events: none;
   font: 600 0.85rem/1 var(--mark); letter-spacing: 0.22em; text-transform: uppercase; color: #fff;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6), 0 0 10px rgba(0, 0, 0, 0.3); transition: opacity 0.6s ease; animation: rowload-in 0.8s ease backwards; }
-#rowload::after { content: ""; display: inline-block; width: 2.2em; text-align: left; animation: rowload-dots 1.6s steps(4, end) infinite; }
 #rowload.is-done { opacity: 0; }
 .is-editing #rowload { display: none; }
 @keyframes rowload-in { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
-@keyframes rowload-dots { 0% { content: ""; } 25% { content: " ."; } 50% { content: " . ."; } 75% { content: " . . ."; } }
-@media (prefers-reduced-motion: reduce) { #rowload, #rowload::after { animation: none; } #rowload::after { content: " . . ."; } }
+@media (prefers-reduced-motion: reduce) { #rowload, .rowload__dots i { animation: none; opacity: 1; } }
+
+/* the dots are always there and only fade in turn, so nothing shifts or wraps */
+#rowload { white-space: nowrap; }
+.rowload__dots { margin-left: 0.1em; }
+.rowload__dots i { font-style: normal; opacity: 0; animation: 1.8s infinite; }
+.rowload__dots i:nth-child(1) { animation-name: rowload-dot1; }
+.rowload__dots i:nth-child(2) { animation-name: rowload-dot2; }
+.rowload__dots i:nth-child(3) { animation-name: rowload-dot3; }
+/* one after another, then all three go out together */
+@keyframes rowload-dot1 { 0%, 10% { opacity: 0; } 18%, 82% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@keyframes rowload-dot2 { 0%, 28% { opacity: 0; } 36%, 82% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@keyframes rowload-dot3 { 0%, 46% { opacity: 0; } 54%, 82% { opacity: 1; } 92%, 100% { opacity: 0; } }
