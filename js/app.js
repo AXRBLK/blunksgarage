@@ -1,7 +1,7 @@
-import { API_URL } from './config.js?v=202612111723';
+import { API_URL } from './config.js?v=202612111724';
 // Bumped with each change to the editor or cutout code, so browsers fetch the new files instead of a cached copy.
-export const BUILD = '202612111723';
-import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js?v=202612111723';
+export const BUILD = '202612111724';
+import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js?v=202612111724';
 
 const $ = (s, el = document) => el.querySelector(s);
 const CACHE_KEY = 'blunksgarage-site-v2';
@@ -494,7 +494,7 @@ function pills(cfg) {
   // icon buttons: Instagram (a camera) and his Bring a Trailer profile (an auction gavel)
   const icons = {
     instagram: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h2l1.5-2h6l1.5 2h2A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="4"/><circle cx="17.6" cy="9.2" r=".6" class="fill"/></svg>',
-    bat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13.5 3.5 7 7M10.5 6.5l7 7M12 5l-3.5 3.5 7 7L19 12M10.8 10.8 3.5 18.1a1.5 1.5 0 0 0 2.1 2.1l7.3-7.3M13 21h8"/></svg>',
+    bat: '<img src="assets/bat.png" alt="" width="96" height="96">', // the Bring a Trailer badge, as supplied
   };
   [['instagram', cfg.instagram_url, cfg.instagram_label || 'Instagram'], ['bat', cfg.bat_url || 'https://bringatrailer.com/member/blunksgarage/', cfg.bat_label || 'Bring a Trailer']].forEach(([id, url, label]) => {
     const a = $('#' + id);
