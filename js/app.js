@@ -1,7 +1,7 @@
-import { API_URL } from './config.js?v=202612120443';
+import { API_URL } from './config.js?v=202612120450';
 // Bumped with each change to the editor or cutout code, so browsers fetch the new files instead of a cached copy.
-export const BUILD = '202612120443';
-import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js?v=202612120443';
+export const BUILD = '202612120450';
+import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js?v=202612120450';
 
 const $ = (s, el = document) => el.querySelector(s);
 const CACHE_KEY = 'blunksgarage-site-v2';
@@ -259,6 +259,9 @@ function parade() {
   // bike_view in Config: ride (the rolling row along the bottom) or grid (a grid in the upper right)
   const view = new URLSearchParams(location.search).get('view') || state.site.config.bike_view || 'ride';
   document.body.dataset.view = view === 'grid' ? 'grid' : 'ride';
+  // grid_photo in Config: on keeps the header photo behind the grid; off (the default) gives the grid plain white
+  const gp = new URLSearchParams(location.search).get('gridphoto') || state.site.config.grid_photo || 'off';
+  document.body.dataset.gridphoto = String(gp).toLowerCase() === 'on' ? 'on' : 'off';
   if (view === 'grid') {
     cancelAnimationFrame(flow); parade.rolling = false; paradeKey = ''; box.hidden = true; box.innerHTML = '';
     bikeGrid([...riders].reverse()); // newest first, reading left to right

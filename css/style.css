@@ -562,7 +562,7 @@ body[data-buttons="enamel"] #tip { background: #2c4fa8; color: var(--poster-face
 .eraser + .cutbox__new { display: none; }
 
 /* ---------- grid view: bike_view = grid. No header photo; the bikes fill the header (sized in fitGrid) ---------- */
-body[data-view="grid"] #hero { display: none; }
+body[data-view="grid"]:not([data-gridphoto="on"]) #hero { display: none; }
 body[data-view="grid"] #top { flex-direction: column; justify-content: flex-start; align-items: flex-start; }
 body[data-view="grid"] #welcome { text-align: left; margin-top: 1rem; }
 #grid { position: absolute; z-index: 3; display: grid; grid-template-columns: repeat(var(--cols, 3), var(--cell, 140px)); gap: var(--gy, 40px) var(--gx, 44px); place-content: start center; }
@@ -581,7 +581,8 @@ body[data-view="grid"] #welcome { text-align: left; margin-top: 1rem; }
   .gridbike.is-on::after { content: ''; position: absolute; left: 12%; right: 12%; bottom: -8px; height: 2px; border-radius: 1px; background: var(--poster-ink, #1d1d2b); }
 }
 body[data-view="grid"] .rowchev { display: none !important; }
-body[data-view="grid"] #rowload { left: 50%; bottom: 50%; transform: translateX(-50%); color: var(--ink, #1d1d2b); text-shadow: none; }
+body[data-view="grid"] #rowload { left: 50%; bottom: 50%; transform: translateX(-50%); }
+body[data-view="grid"]:not([data-gridphoto="on"]) #rowload { color: var(--ink, #1d1d2b); text-shadow: none; }
 .is-editing #grid { display: none; }
 @media (min-width: 621px) and (max-width: 1000px) { body[data-view="grid"] #top { min-height: 82vh; } }
 @media (max-width: 620px) {
