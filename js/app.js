@@ -1,7 +1,7 @@
-import { API_URL } from './config.js?v=202612120406';
+import { API_URL } from './config.js?v=202612112105';
 // Bumped with each change to the editor or cutout code, so browsers fetch the new files instead of a cached copy.
-export const BUILD = '202612120406';
-import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js?v=202612120406';
+export const BUILD = '202612112105';
+import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js?v=202612112105';
 
 const $ = (s, el = document) => el.querySelector(s);
 const CACHE_KEY = 'blunksgarage-site-v2';
@@ -485,10 +485,9 @@ document.addEventListener('click', e => {
 });
 
 function pills(cfg) {
-  // button_style in Config: poster (cream blocks), night (dark blocks, extruded letters), enamel (blue sign),
-  // neon (80s, glowing, neon lines), stripes (cream with an 80s tank stripe) or chrome (polished, neon pinstripe)
+  // button_style in Config: poster (cream blocks), night (dark blocks, extruded letters) or enamel (blue sign)
   const look = new URLSearchParams(location.search).get('buttons') || cfg.button_style || 'poster';
-  document.body.dataset.buttons = ['poster', 'night', 'enamel', 'neon', 'stripes', 'chrome'].includes(look) ? look : 'poster';
+  document.body.dataset.buttons = ['poster', 'night', 'enamel'].includes(look) ? look : 'poster';
   const pl = $('#plate'), on = String(cfg.corner_plate || 'on').toLowerCase() !== 'off';
   pl.hidden = !on;
   if (on) pl.innerHTML = plate(cfg);
