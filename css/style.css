@@ -663,3 +663,4 @@ body[data-view="grid"]:not([data-gridphoto="on"]) #rowload { color: var(--ink, #
 /* Bring a Trailer: the badge's lettering and trailer, in the button's own ink on its cream face */
 .bat-mark { display: block; width: 78%; aspect-ratio: 313 / 205; background: currentColor;
   -webkit-mask: url(../assets/bat.png) center / contain no-repeat; mask: url(../assets/bat.png) center / contain no-repeat; }
+#logo.is-inverted { filter: invert(1); } /* logo_invert: reversed colours */

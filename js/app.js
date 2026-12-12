@@ -1,7 +1,7 @@
-import { API_URL } from './config.js?v=202612120456';
+import { API_URL } from './config.js?v=202612120458';
 // Bumped with each change to the editor or cutout code, so browsers fetch the new files instead of a cached copy.
-export const BUILD = '202612120456';
-import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js?v=202612120456';
+export const BUILD = '202612120458';
+import { LOGO_VIEWS, logoHtml, plate, ride } from './logo.js?v=202612120458';
 
 const $ = (s, el = document) => el.querySelector(s);
 const CACHE_KEY = 'blunksgarage-site-v2';
@@ -158,6 +158,9 @@ export function render() {
   // ?logo=ridge previews a view without changing the sheet
   const view = new URLSearchParams(location.search).get('logo') || cfg.logo_view || 'stacked';
   if (!$('#logo').innerHTML || view !== state.logoView) setLogo(view, !$('#logo').innerHTML);
+  // logo_invert in Config (or ?invert=on): the logo in reversed colours, light lines on dark
+  const inv = new URLSearchParams(location.search).get('invert') || cfg.logo_invert || 'off';
+  $('#logo').classList.toggle('is-inverted', String(inv).toLowerCase() === 'on');
 
   if (state.editing && state.adminRender) { $('#filters').innerHTML = ''; state.adminRender(); pills(cfg); return; }
 
