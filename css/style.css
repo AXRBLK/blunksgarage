@@ -665,16 +665,16 @@ body[data-view="grid"] #rowload { left: 50%; bottom: 50%; transform: translateX(
   -webkit-mask: url(../assets/bat.png) center / contain no-repeat; mask: url(../assets/bat.png) center / contain no-repeat; }
 
 /* ---------- more corner button looks: 80s neon, with repeating gradient lines ---------- */
-:root { --neon: linear-gradient(90deg, #ff2bd6, #ff6a3d 30%, #ffd400 55%, #3df5ff 80%, #7a5cff); }
+:root { --neon: linear-gradient(to bottom, #ff2bd6 0 14%, transparent 14% 21%, #ff6a3d 21% 35%, transparent 35% 42%, #ffd400 42% 56%, transparent 56% 63%, #3df5ff 63% 77%, transparent 77% 84%, #7a5cff 84% 98%, transparent 98%); } /* five solid lines, one colour each: the gradient is in the stack */
 body[data-buttons="neon"] .pill, body[data-buttons="stripes"] .pill, body[data-buttons="chrome"] .pill,
 body[data-buttons="neon"] #tip, body[data-buttons="stripes"] #tip, body[data-buttons="chrome"] #tip { position: relative; overflow: hidden; }
 
 /* neon: a night-black block, pink-glowing lettering, a band of thin neon lines graded across the bottom */
 body[data-buttons="neon"] .pill, body[data-buttons="neon"] #tip { background: #0c0b16; color: #ffe9fb; border-radius: 4px;
   box-shadow: 0 0 0 1px #2a2340, 0 0 14px rgba(255, 43, 214, 0.35), -5px 5px 0 #1b1630;
-  text-shadow: 0 0 4px #ff2bd6, 0 0 10px rgba(255, 43, 214, 0.7); padding-bottom: 1.15em; }
-body[data-buttons="neon"] .pill::after, body[data-buttons="neon"] #tip::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 9px;
-  background: repeating-linear-gradient(to bottom, transparent 0 1.5px, #0c0b16 1.5px 3px), var(--neon); }
+  text-shadow: 0 0 4px #ff2bd6, 0 0 10px rgba(255, 43, 214, 0.7); padding-bottom: 1.4em; }
+body[data-buttons="neon"] .pill::after, body[data-buttons="neon"] #tip::after { content: ''; position: absolute; left: 0; right: 0; bottom: 3px; height: 12px;
+  background: var(--neon); }
 body[data-buttons="neon"] .pill__label, body[data-buttons="neon"] #tip span, body[data-buttons="neon"] #tip small { color: #3df5ff; text-shadow: 0 0 6px rgba(61, 245, 255, 0.7); opacity: 1; }
 body[data-buttons="neon"] a.pill:hover { transform: translate(-2px, 2px); box-shadow: 0 0 0 1px #2a2340, 0 0 22px rgba(255, 43, 214, 0.6), -3px 3px 0 #1b1630; }
 body[data-buttons="neon"] .pill--icon svg, body[data-buttons="neon"] .bat-mark { filter: drop-shadow(0 0 4px #ff2bd6); }
@@ -683,17 +683,21 @@ body[data-buttons="neon"] .pill--icon svg, body[data-buttons="neon"] .bat-mark {
 body[data-buttons="stripes"] .pill, body[data-buttons="stripes"] #tip { padding-bottom: 1.3em;
   box-shadow: -1px 1px 0 #ff2bd6, -2px 2px 0 #ff2bd6, -3px 3px 0 #ff6a3d, -4px 4px 0 #ff6a3d, -5px 5px 0 #ffd400, -6px 6px 0 #ffd400, -7px 7px 0 #3df5ff; }
 body[data-buttons="stripes"] .pill::after, body[data-buttons="stripes"] #tip::after { content: ''; position: absolute; left: 0; right: 0; bottom: 6px; height: 13px;
-  background: repeating-linear-gradient(to bottom, transparent 0 1.6px, var(--poster-face) 1.6px 2.6px), var(--neon); opacity: 0.95; }
+  background: var(--neon); }
 body[data-buttons="stripes"] a.pill:hover { box-shadow: -1px 1px 0 #ff2bd6, -2px 2px 0 #ff6a3d, -3px 3px 0 #ffd400, -4px 4px 0 #3df5ff; }
 
 /* chrome: a polished badge, black lettering, a thin neon pinstripe run of lines along the top */
 body[data-buttons="chrome"] .pill, body[data-buttons="chrome"] #tip { color: #121318; border-radius: 6px; padding-top: 0.95em;
   background: linear-gradient(180deg, #fbfbfd 0%, #c9ccd4 38%, #8d929e 52%, #e3e5ea 72%, #aeb2bc 100%);
   box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 #5c606b, 0 0 0 1px #4b4f59, -5px 5px 0 #23252b; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7); }
-body[data-buttons="chrome"] .pill::after, body[data-buttons="chrome"] #tip::after { content: ''; position: absolute; left: 10%; right: 10%; top: 4px; height: 5px; border-radius: 3px;
-  background: repeating-linear-gradient(to bottom, transparent 0 1px, rgba(255, 255, 255, 0.85) 1px 2px), var(--neon); }
+body[data-buttons="chrome"] .pill::after, body[data-buttons="chrome"] #tip::after { content: ''; position: absolute; left: 10%; right: 10%; top: 4px; height: 8px;
+  background: var(--neon); }
 body[data-buttons="chrome"] .pill__label { opacity: 0.7; }
 body[data-buttons="chrome"] a.pill:hover { transform: translate(-2px, 2px); box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 #5c606b, 0 0 0 1px #4b4f59, -3px 3px 0 #23252b; }
-body[data-buttons="stripes"] .pill--icon::after { height: 7px; bottom: 4px; }
-body[data-buttons="neon"] .pill--icon::after { height: 6px; }
+body[data-buttons="stripes"] .pill--icon::after { height: 9px; bottom: 4px; }
+body[data-buttons="neon"] .pill--icon::after { height: 9px; }
 body[data-buttons="stripes"] .pill--icon svg, body[data-buttons="stripes"] .bat-mark, body[data-buttons="neon"] .pill--icon svg, body[data-buttons="neon"] .bat-mark { margin-bottom: 6px; }
+body[data-buttons="neon"] .pill--icon, body[data-buttons="stripes"] .pill--icon { height: 3.75rem; align-items: flex-start; padding-top: 0.45rem; }
+body[data-buttons="neon"] .bat-mark, body[data-buttons="stripes"] .bat-mark { width: 70%; }
+body[data-buttons="chrome"] .pill--icon { padding-top: 6px; }
+@media (max-width: 620px) { body[data-buttons="neon"] .pill--icon, body[data-buttons="stripes"] .pill--icon { height: 3.2rem; padding-top: 0.35rem; } }
