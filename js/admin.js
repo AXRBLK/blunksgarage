@@ -125,6 +125,27 @@ function addedText(b) {
 }
 
 /** Every color named on any bike, once each (first spelling and shade win), for suggestions. */
+/** A name for a colour picked out of a cutout: a colour already used on another bike if it is close, else a plain name. */
+const PLAIN = [['Black', '#151515'], ['Charcoal', '#3a3a3c'], ['Grey', '#7d7f84'], ['Silver', '#c4c6ca'], ['White', '#f2f2f0'], ['Cream', '#e9dfc4'], ['Tan', '#b89a6e'], ['Brown', '#6b4a2f'],
+  ['Red', '#b8242a'], ['Maroon', '#6a1c22'], ['Orange', '#e2622a'], ['Yellow', '#e8c42a'], ['Olive', '#6d6b34'], ['Green', '#3f8a4a'], ['Teal', '#2f8a8a'], ['Light blue', '#7fb3d9'], ['Blue', '#2f5fb3'], ['Navy', '#1f2d55'], ['Purple', '#6a3f8f']];
+function colorName(hex) {
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), d = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
+  const t = rgb(hex), near = (list, max) => list.map(c => ({ ...c, dd: d(t, rgb(c.hex)) })).filter(c => c.dd < max).sort((a, b) => a.dd - b.dd)[0];
+  const known = near(knownColors().filter(c => /^#[0-9a-f]{6}$/i.test(c.hex || '')), 45);
+  return known ? { name: known.name, hex: known.hex } : { name: near(PLAIN.map(([name, h]) => ({ name, hex: h })), 999).name, hex };
+}
+/** Works out the cutout's three main colours and offers them under the bike's Colors. */
+async function suggestColors(b) {
+  const src = b.cutout && cutData[b.cutout.id];
+  if (!src) return;
+  try {
+    const { topColors } = await import(`./cutout.js?v=${BUILD}`);
+    const seen = new Set();
+    b.suggest = (await topColors(src)).map(c => colorName(c.hex)).filter(c => !seen.has(c.name.toLowerCase()) && seen.add(c.name.toLowerCase()));
+    render();
+  } catch { /* no suggestions */ }
+}
+
 function knownColors() {
   const seen = new Map();
   draft.bikes.forEach(b => colors(b.colors).forEach(c => { const k = c.name.toLowerCase(); if (c.name && !seen.has(k)) seen.set(k, c); }));
@@ -168,7 +189,10 @@ function bikeRow(b, i) {
         <label>Weight ${field('weight', b.weight, 'Weight')}</label>
         <div class="chips"><span class="chips__label">Colors</span>${colorChips}<span class="chipadd"><input type="color" value="#2f6fb3" aria-label="Pick a color"><input type="text" placeholder="Color name" aria-label="Color name" data-color-name list="all-colors" autocomplete="off"><button type="button" data-act="color-add">Add</button></span>
           ${(() => { const mine = colors(b.colors).map(c => c.name.toLowerCase()), picks = knownColors().filter(c => !mine.includes(c.name.toLowerCase())).slice(0, 12);
-            return picks.length ? `<span class="colorpicks"><span class="colorpicks__label">Used on other bikes:</span>${picks.map(c => `<button type="button" class="colorpick" data-act="color-pick" data-v="${esc(c.name)}" data-hex="${esc(c.hex)}" title="Add ${esc(c.name)}"><i class="swatch" style="--c:${esc(c.hex || '#ccc')}"></i>${esc(c.name)}</button>`).join('')}</span>` : ''; })()}</div>
+            const mineAll = colors(b.colors).map(c => c.name.toLowerCase()), sugg = (b.suggest || []).filter(c => !mineAll.includes(c.name.toLowerCase()));
+            const fromCut = sugg.length ? `<span class="colorpicks colorpicks--cut"><span class="colorpicks__label">From the cutout:</span>${sugg.map(c => `<button type="button" class="colorpick" data-act="color-pick" data-v="${esc(c.name)}" data-hex="${esc(c.hex)}" title="Add ${esc(c.name)}"><i class="swatch" style="--c:${esc(c.hex)}"></i>${esc(c.name)}</button>`).join('')}</span>`
+              : (b.cutout && !b.suggest ? `<span class="colorpicks colorpicks--cut"><button type="button" class="colorpick" data-act="color-suggest" title="Pick out the cutout's three main colours">Suggest from the cutout</button></span>` : '');
+            return fromCut + (picks.length ? `<span class="colorpicks"><span class="colorpicks__label">Used on other bikes:</span>${picks.map(c => `<button type="button" class="colorpick" data-act="color-pick" data-v="${esc(c.name)}" data-hex="${esc(c.hex)}" title="Add ${esc(c.name)}"><i class="swatch" style="--c:${esc(c.hex || '#ccc')}"></i>${esc(c.name)}</button>`).join('')}</span>` : ''); })()}</div>
         <div class="richrow"><span>Shows</span>${richBox('shows', links(b.shows), 'Shows', true)}</div>
       </div>
       ${richBox('description', rich(b.description), 'The story of this bike…')}
@@ -456,6 +480,7 @@ document.addEventListener('click', e => {
     b.reordered = true;
   } else if (act === 'img-del') { removePhoto(imgs, k); return; }
   else if (act === 'img-share') { useForShare(imgs[k]); return; }
+  else if (act === 'color-suggest') { suggestColors(b); return; }
   else if (act === 'img-cut') { const im = imgs[k]; cut(b, async () => { const d = await api('imageData', { id: im.id }); return new Blob([Uint8Array.from(atob(d.data), c => c.charCodeAt(0))], { type: d.mime }); }); return; }
   else if (act === 'cut-flip') b.cutout_flip = /^(yes|true|1)$/i.test(b.cutout_flip || '') ? '' : 'yes';
   else if (act === 'cut-del') { removeCutout(b); return; }
@@ -686,7 +711,7 @@ async function eraseSave(b) {
     b.cutout = image;
     const saved = state.site.bikes.find(x => x.slug === b.slug);
     if (saved) saved.cutout = image;
-    erase = null; busy = ''; render(); status('Cutout saved.');
+    erase = null; busy = ''; render(); status('Cutout saved.'); b.suggest = null; suggestColors(b);
   } catch (err) { busy = ''; status(`Cutout not saved: ${err.message}`); }
 }
 
@@ -706,7 +731,7 @@ async function save() {
   busy = 'Saving…'; status();
   const imageOrder = {};
   draft.bikes.forEach(b => { if (b.reordered) imageOrder[b.slug] = b.images.filter(im => im.id).map(im => im.id); });
-  const bikes = draft.bikes.map(({ images, cutout, reordered, adding, ...b }) => b);
+  const bikes = draft.bikes.map(({ images, cutout, reordered, adding, suggest, ...b }) => b);
   try {
     const { site } = await api('save', { config: draft.config, bikes, imageOrder });
     state.site = site; draft = clone(site); dirty = false; busy = '';
@@ -770,6 +795,7 @@ async function cut(b, getBlob) {
     const saved = state.site.bikes.find(x => x.slug === b.slug);
     if (saved) saved.cutout = image;
     busy = ''; render(); status('Cutout saved. Flip it if it points backwards.');
+    suggestColors(b); // offer its main colours under Colors
   } catch (err) { busy = ''; status(`No cutout made: ${err.message}`); }
 }
 

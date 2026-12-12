@@ -129,3 +129,32 @@ export async function cutOut(blob, onProgress = () => {}, { cleanup = 8, edge = 
   const cut = toCanvas(await loadImage(out), 1280);
   return finish(level(refine(small, cut, cleanup, edge)));
 }
+
+/**
+ * The cutout's three main colours, most-used first: the solid pixels sorted into a few groups (k-means),
+ * groups that look alike merged. Returns [{ hex, share }], share being the part of the bike in that colour.
+ */
+export async function topColors(src, count = 3) {
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+  const c = toCanvas(img, 160), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, px = [];
+  for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) px.push([d[i], d[i + 1], d[i + 2]]);
+  if (px.length < 50) return [];
+  const dist = (a, b) => { const r = (a[0] + b[0]) / 2, dr = a[0] - b[0], dg = a[1] - b[1], db = a[2] - b[2]; return Math.sqrt((2 + r / 256) * dr * dr + 4 * dg * dg + (2 + (255 - r) / 256) * db * db); };
+  // start from spread-out pixels, then settle
+  const k = 7, centres = [px[Math.floor(px.length / 2)]];
+  while (centres.length < k) { let best = null, far = -1; for (let i = 0; i < px.length; i += 7) { const m = Math.min(...centres.map(ct => dist(px[i], ct))); if (m > far) { far = m; best = px[i]; } } centres.push(best); }
+  let groups = [];
+  for (let it = 0; it < 10; it++) {
+    groups = centres.map(() => ({ sum: [0, 0, 0], n: 0 }));
+    for (const p of px) { let bi = 0, bd = Infinity; centres.forEach((ct, j) => { const dd = dist(p, ct); if (dd < bd) { bd = dd; bi = j; } }); const g = groups[bi]; g.sum[0] += p[0]; g.sum[1] += p[1]; g.sum[2] += p[2]; g.n++; }
+    groups.forEach((g, j) => { if (g.n) centres[j] = g.sum.map(v => v / g.n); });
+  }
+  let out = centres.map((ct, j) => ({ rgb: ct, n: groups[j].n })).filter(g => g.n);
+  for (let merged = true; merged;) { // fold together groups that would get the same name
+    merged = false;
+    out.sort((a, b) => b.n - a.n);
+    for (let i = 0; i < out.length && !merged; i++) for (let j = i + 1; j < out.length; j++) if (dist(out[i].rgb, out[j].rgb) < 70) { const t = out[i].n + out[j].n; out[i].rgb = out[i].rgb.map((v, x) => (v * out[i].n + out[j].rgb[x] * out[j].n) / t); out[i].n = t; out.splice(j, 1); merged = true; break; }
+  }
+  const hex = rgb => '#' + rgb.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+  return out.slice(0, count).map(g => ({ hex: hex(g.rgb), share: g.n / px.length }));
+}
